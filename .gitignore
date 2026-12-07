@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+build/
+dist/
+.pytest_cache/
+
+# Local runtime data (database, photos, backups) — never commit household data
+data/
+*.db
+*.db-wal
+*.db-shm
+.env
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/

@@ -1,0 +1,26 @@
+# Trusted HTTPS for the whole family with zero per-phone setup (recommended by the research):
+# a real domain you own + a Let's Encrypt certificate via DNS-01, while the name resolves to the
+# Pi's LAN address. HTTPS unlocks the live camera API and "install as app" on phones.
+#
+# 1. Build Caddy with your DNS provider's plugin, e.g.:  xcaddy build --with github.com/caddy-dns/cloudflare
+# 2. Create an API token that can edit DNS for the domain; put it in /etc/caddy/env as CF_API_TOKEN=...
+# 3. Point cab.example.net at the Pi's LAN IP (router DNS, or AdGuard Home/Pi-hole on the Pi).
+#    Some routers' "DNS rebinding protection" blocks public names that resolve to private IPs —
+#    whitelist the name there, or serve the record from AdGuard Home.
+# 4. Run MedPi on 127.0.0.1:8000 (MEDPI_HOST=127.0.0.1, MEDPI_PORT=8000, MEDPI_BASE_URL=https://cab.example.net)
+#
+# Use an unrevealing hostname: certificate names are public (Certificate Transparency logs).
+
+cab.example.net {
+	tls {
+		dns cloudflare {env.CF_API_TOKEN}
+	}
+	request_body {
+		max_size 25MB
+	}
+	reverse_proxy 127.0.0.1:8000 {
+		transport http {
+			read_timeout 120s
+		}
+	}
+}

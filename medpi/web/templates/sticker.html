@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <link rel="stylesheet" href="/static/css/app.css?v={{ asset_v }}">
+  <title>Cabinet sticker · MedPi</title>
+</head>
+<body class="report-page">
+<main>
+  <div class="sticker">
+    <h1>💊 Medicine cabinet</h1>
+    <p>Scan to check what we have and add new medicines.</p>
+    {% if qr %}{{ qr }}{% else %}<p><strong>{{ url }}</strong></p>{% endif %}
+    <p><strong>{{ url }}</strong></p>
+    <p style="font-size:.8rem">Home Wi-Fi only · {{ prefs.household_name }}</p>
+  </div>
+  <p class="no-print" style="text-align:center"><button class="btn btn-primary" type="button" data-print>Print</button> <a class="btn btn-ghost" href="/settings#data">Back</a></p>
+</main>
+<script src="/static/js/app.js?v={{ asset_v }}" defer></script>
+</body>
+</html>

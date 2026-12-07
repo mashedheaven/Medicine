@@ -1,0 +1,13 @@
+.venv
+venv
+.git
+.claude
+data
+tests
+scripts
+deploy
+**/__pycache__
+*.db
+*.db-wal
+*.db-shm
+.env

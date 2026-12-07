@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}Insights{% endblock %}
+{% macro hbars(items, total, waste=False) -%}
+{% set top = (items|map(attribute=1)|max) if items else 1 %}
+<ul class="hbars">
+  {% for label, n in items %}
+  <li class="hbar">
+    <span class="hbar-label" title="{{ label }}">{{ label }}</span>
+    <span class="hbar-track"><span class="hbar-fill {{ 'is-waste' if waste }}" style="width: {{ (100 * n / top)|round(1) }}%"></span></span>
+    <span class="hbar-value">{{ n }}</span>
+  </li>
+  {% endfor %}
+</ul>
+{%- endmacro %}
+{% block content %}
+<div class="page-head">
+  <h1>Insights</h1>
+  <p class="muted">What's coming up, what gets wasted, and how well the scanner reads your packs.</p>
+</div>
+
+<section class="kpis" aria-label="Key numbers">
+  <div class="kpi"><div class="kpi-value">{{ d.active_count }}</div><div class="kpi-label">Packs in the cabinet</div></div>
+  <div class="kpi"><div class="kpi-value">{{ d.finished_count }}</div><div class="kpi-label">Finished in the last year · {{ d.used_up_count }} used up, {{ d.discarded_count }} discarded</div></div>
+  <div class="kpi">
+    <div class="kpi-value">{% if d.waste_rate is not none %}{{ (d.waste_rate * 100)|round|int }}%{% else %}—{% endif %}</div>
+    <div class="kpi-label">Expired before being used up</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-value">{% if d.value_wasted %}{{ prefs.currency }}{{ '%.2f'|format(d.value_wasted) }}{% else %}—{% endif %}</div>
+    <div class="kpi-label">Value lost to expiry{% if not d.value_wasted %} (add prices to track){% endif %}</div>
+  </div>
+</section>
+
+<section class="card">
+  <h2 class="card-title">Packs expiring per month</h2>
+  <p class="card-help muted">Already expired, then the next 12 months. Hover or tap a column for its count.</p>
+  <div class="chart" role="group" aria-label="Packs expiring per month">
+    <div class="chart-plot">
+      <div class="chart-grid" aria-hidden="true">
+        {% for tick in d.timeline_ticks %}
+        <span class="chart-gridline" style="bottom: {{ (100 * tick / d.timeline_max)|round(1) }}%"><span class="chart-tick">{{ tick }}</span></span>
+        {% endfor %}
+      </div>
+      <div class="chart-cols">
+        {% for t in d.timeline %}
+        {% set desc = t.full ~ ': ' ~ t.count ~ (' pack' if t.count == 1 else ' packs') %}
+        <{{ 'a' if t.kind == 'expired' and t.count else 'div' }} class="chart-col" tabindex="0" aria-label="{{ desc }}" {% if t.kind == 'expired' and t.count %}href="/inventory?state=expired"{% endif %}>
+          <span class="chart-bar {{ 'is-expired' if t.kind == 'expired' }} {{ 'is-zero' if not t.count }}" style="height: {{ t.pct if t.count else 0 }}%">{% if t.labelled %}<span class="chart-value">{{ t.count }}</span>{% endif %}</span>
+          <span class="chart-tip" role="tooltip"><strong>{{ t.count }}</strong> {{ t.full }}</span>
+        </{{ 'a' if t.kind == 'expired' and t.count else 'div' }}>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="chart-axis" aria-hidden="true">{% for t in d.timeline %}<span>{{ t.label }}</span>{% endfor %}</div>
+  </div>
+  <details class="table-view">
+    <summary>Show as table</summary>
+    <table class="data-table">
+      <thead><tr><th>Month</th><th class="num">Packs</th></tr></thead>
+      <tbody>{% for t in d.timeline %}<tr><td>{{ t.full }}</td><td class="num">{{ t.count }}</td></tr>{% endfor %}</tbody>
+    </table>
+  </details>
+</section>
+
+<div class="grid-2">
+  <section class="card">
+    <h2 class="card-title">What expires unused, by tag</h2>
+    <p class="card-help muted">Packs discarded after expiring, last 12 months.</p>
+    {% if d.wasted_by_tag %}{{ hbars(d.wasted_by_tag, d.wasted_count, waste=True) }}{% else %}<p class="muted">Nothing thrown away expired this year. 🎉</p>{% endif %}
+  </section>
+  <section class="card">
+    <h2 class="card-title">Most often thrown away</h2>
+    <p class="card-help muted">Buy smaller packs of these, or share them before they expire.</p>
+    {% if d.wasted_by_medicine %}{{ hbars(d.wasted_by_medicine, d.wasted_count, waste=True) }}{% else %}<p class="muted">No repeat offenders yet.</p>{% endif %}
+  </section>
+</div>
+
+{% if d.unopened_soon %}
+<section class="card">
+  <h2 class="card-title">Still full, but expiring</h2>
+  <p class="card-help muted">Unopened packs about to expire — use first, or give to someone who needs them.</p>
+  <ul class="loc-list">
+    {% for pkg in d.unopened_soon %}
+    <li><a href="/packages/{{ pkg.id }}"><span>{{ pkg.medicine.name }}{% if pkg.location %} <span class="muted">· {{ pkg.location.label }}</span>{% endif %}</span><span class="badge badge-{{ pkg.expiry_state(today, prefs.warn_days) }}">{{ pkg.expiry_label }}</span></a></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+<div class="grid-2">
+  <section class="card">
+    <h2 class="card-title">Packs by location</h2>
+    {% if d.by_location %}{{ hbars(d.by_location, d.active_count) }}{% else %}<p class="muted">No packs yet.</p>{% endif %}
+  </section>
+  <section class="card">
+    <h2 class="card-title">Packs by person</h2>
+    {% if d.by_person %}{{ hbars(d.by_person, d.active_count) }}{% else %}<p class="muted">No packs yet.</p>{% endif %}
+  </section>
+</div>
+
+{% if d.discard_reasons %}
+<section class="card">
+  <h2 class="card-title">Why packs were discarded</h2>
+  {{ hbars(d.discard_reasons, d.discarded_count) }}
+</section>
+{% endif %}
+
+<section class="card" id="ocr">
+  <h2 class="card-title"><svg class="i"><use href="#i-spark"/></svg>Scanner accuracy</h2>
+  <p class="card-help muted">Each time you save a scanned pack, MedPi compares what it read with what you saved. A field counts as correct when you kept it unchanged.</p>
+  {% if d.ocr_fields %}
+  <ul class="accuracy">
+    {% for f in d.ocr_fields %}
+    {% set pct = (f.rate * 100)|round|int %}
+    {% set level = 'good' if pct >= 80 else ('warn' if pct >= 50 else 'bad') %}
+    <li class="accuracy-row">
+      <span class="accuracy-label">{{ f.label }}</span>
+      <span class="meter meter-{{ level }}" role="img" aria-label="{{ pct }}% correct"><span style="width: {{ pct }}%"></span></span>
+      <span class="accuracy-value"><strong>{{ pct }}%</strong> <span class="muted small">{{ f.accepted }}/{{ f.total }}</span></span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted">No scans saved yet. <a href="/scan">Scan a pack</a> to start measuring.</p>
+  {% endif %}
+  <p class="small muted">{{ d.scan_count }} scan{{ '' if d.scan_count == 1 else 's' }}{% if d.scan_avg_ms %} · {{ '%.1f'|format(d.scan_avg_ms / 1000) }} s on average{% endif %}{% for name, n in d.engines %} · {{ name }} ×{{ n }}{% endfor %} · <a href="/export/training-data.zip">export training data</a></p>
+</section>
+{% endblock %}

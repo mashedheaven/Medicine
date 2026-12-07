@@ -1,0 +1,36 @@
+[Unit]
+Description=MedPi home medicine cabinet
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=medpi
+Group=medpi
+EnvironmentFile=/etc/medpi/medpi.env
+WorkingDirectory=/var/lib/medpi
+ExecStart=/opt/medpi/venv/bin/medpi serve
+Restart=on-failure
+RestartSec=5
+
+# Let the unprivileged user listen on port 80, so http://medpi.local works without a proxy.
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+
+# Hardening: the app only ever writes to its data directory.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/medpi
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+LockPersonality=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

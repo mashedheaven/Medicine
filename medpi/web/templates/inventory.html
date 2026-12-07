@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% from "_macros.html" import package_row %}
+{% block title %}Cabinet{% endblock %}
+{% block content %}
+<div class="page-head page-head-row">
+  <h1>Cabinet</h1>
+  <div class="head-actions">
+    <a class="btn btn-sm btn-ghost" href="/report" title="Printable list for a doctor or pharmacist"><svg class="i"><use href="#i-printer"/></svg>Print</a>
+    <a class="btn btn-sm btn-ghost" href="/api/v1/export/inventory.csv"><svg class="i"><use href="#i-download"/></svg>CSV</a>
+  </div>
+</div>
+
+<form class="filters" method="get" action="/inventory" data-autosubmit-form>
+  <label class="search">
+    <svg class="i"><use href="#i-search"/></svg>
+    <input type="search" name="q" value="{{ f.q }}" placeholder="Search name, ingredient, or a symptom like “fever”" aria-label="Search" enterkeyhint="search">
+  </label>
+  <input type="hidden" name="state" value="{{ f.state }}">
+  <nav class="state-tabs" aria-label="Filter by status">
+    {% for value, label in [('active','In cabinet'), ('expired','Expired'), ('expiring','Expiring'), ('low','Low stock'), ('unknown','No date'), ('used_up','Used up'), ('discarded','Discarded'), ('all','All')] %}
+    <a href="/inventory?{{ urlencode(dict(base_params, state=value)) }}" class="chip {% if f.state == value %}chip-on{% endif %}" {% if f.state == value %}aria-current="true"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </nav>
+  <div class="filter-row">
+    <select name="location" aria-label="Location" data-autosubmit>
+      <option value="">All locations</option>
+      {% for loc in locations %}<option value="{{ loc.id }}" {% if f.location == loc.id|string %}selected{% endif %}>{{ loc.label }}</option>{% endfor %}
+    </select>
+    <select name="person" aria-label="Person" data-autosubmit>
+      <option value="">Everyone</option>
+      <option value="-1" {% if f.person == '-1' %}selected{% endif %}>Shared only</option>
+      {% for p in people %}<option value="{{ p.id }}" {% if f.person == p.id|string %}selected{% endif %}>{{ p.icon }} {{ p.name }}</option>{% endfor %}
+    </select>
+    <select name="tag" aria-label="Tag" data-autosubmit>
+      <option value="">All tags</option>
+      {% for name, n in tags %}<option value="{{ name }}" {% if f.tag == name %}selected{% endif %}>{{ name }} ({{ n }})</option>{% endfor %}
+    </select>
+    <select name="sort" aria-label="Sort" data-autosubmit>
+      {% for value, label in [('expiry','Soonest expiry'), ('name','Name'), ('location','Location'), ('added','Recently added')] %}
+      <option value="{{ value }}" {% if f.sort == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <select name="group" aria-label="Group" data-autosubmit>
+      {% for value, label in [('', 'No grouping'), ('location','By location'), ('person','By person'), ('medicine','By medicine')] %}
+      <option value="{{ value }}" {% if f.group == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <noscript><button class="btn btn-sm" type="submit">Apply</button></noscript>
+</form>
+
+<p class="result-count muted">
+  {{ rows|length }} pack{{ '' if rows|length == 1 else 's' }}
+  {% if filtered %}· <a href="/inventory">clear filters</a>{% endif %}
+</p>
+
+{% if rows %}
+  {% for title, items in groups %}
+  <section class="group">
+    {% if title %}<h2 class="group-title">{{ title }} <span class="count">{{ items|length }}</span></h2>{% endif %}
+    <div class="rows">
+      {% for r in items %}{{ package_row(r, today, show_location=(f.group != 'location'), show_person=(f.group != 'person')) }}{% endfor %}
+    </div>
+  </section>
+  {% endfor %}
+{% else %}
+<section class="card empty">
+  <svg class="i i-xl"><use href="#i-search"/></svg>
+  {% if filtered %}
+  <h2>No matches</h2>
+  <p class="muted">Try another word, or search for what it treats — “allergy”, “headache”, “cough”.</p>
+  {% else %}
+  <h2>Nothing here yet</h2>
+  <p class="muted">Scan a pack to get started.</p>
+  <a class="btn btn-primary" href="/scan"><svg class="i"><use href="#i-camera"/></svg>Scan a medicine</a>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Add medicine{% endblock %}
+{% block content %}
+<div class="page-head">
+  <a class="back" href="{{ '/medicines/%d' % medicine.id if medicine else '/' }}"><svg class="i"><use href="#i-back"/></svg>Back</a>
+  <h1>{% if medicine %}Add a pack of {{ medicine.name }}{% else %}Add a medicine{% endif %}</h1>
+  <p class="muted">Prefer photos? <a href="/scan">Scan the pack</a> and MedPi fills this in for you.</p>
+</div>
+<form method="post" action="/add" class="card form" id="item-form">
+  <input type="hidden" name="source" value="manual">
+  {% include "_item_form.html" %}
+  <div class="form-actions sticky-actions">
+    <button class="btn btn-primary btn-lg" type="submit" name="next" value="view"><svg class="i"><use href="#i-check"/></svg>Save</button>
+  </div>
+</form>
+{% endblock %}

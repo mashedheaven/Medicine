@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f766e">
+  <meta name="color-scheme" content="light dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="MedPi">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" href="/static/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="/static/css/app.css?v={{ asset_v }}">
+  <title>{% block title %}MedPi{% endblock %} · {{ prefs.household_name }}</title>
+</head>
+<body class="{% block body_class %}{% endblock %}">
+{% include "_icons.html" %}
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="/" aria-label="MedPi home">
+      <span class="brand-mark"><svg class="i"><use href="#i-pill"/></svg></span>
+      <span class="brand-text"><strong>MedPi</strong><small>{{ prefs.household_name }}</small></span>
+    </a>
+    <nav class="topnav" aria-label="Main">
+      <a href="/" {% if nav == 'home' %}aria-current="page"{% endif %}>Home</a>
+      <a href="/inventory" {% if nav == 'inventory' %}aria-current="page"{% endif %}>Inventory</a>
+      <a href="/insights" {% if nav == 'insights' %}aria-current="page"{% endif %}>Insights</a>
+      <a href="/settings" {% if nav == 'settings' %}aria-current="page"{% endif %}>Settings</a>
+      <a class="btn btn-primary btn-sm" href="/scan"><svg class="i"><use href="#i-camera"/></svg>Scan</a>
+    </nav>
+    {% if actor %}<span class="actor-chip" title="Changes from this device are logged as {{ actor }}"><svg class="i"><use href="#i-user"/></svg>{{ actor }}</span>{% endif %}
+  </div>
+</header>
+
+<main id="main" class="wrap">
+  {% if flash %}
+  <div class="flash flash-{{ flash.kind }}" role="status">
+    <svg class="i"><use href="#{{ 'i-check' if flash.kind == 'ok' else 'i-alert' }}"/></svg>
+    <span>{{ flash.message }}</span>
+  </div>
+  {% endif %}
+  {% block content %}{% endblock %}
+  <footer class="footer">
+    <span><svg class="i"><use href="#i-lock"/></svg> Your data stays on this device.</span>
+    <span>MedPi {{ version }} · <a href="/api/docs">API</a></span>
+    <p class="disclaimer small">MedPi tracks which medicines you have and their printed dates. It does not give medical advice. Dates read from photos can be wrong — check the pack and leaflet, and ask a pharmacist or doctor before taking any medicine.</p>
+  </footer>
+</main>
+
+<nav class="tabbar" aria-label="Main">
+  <a href="/" {% if nav == 'home' %}aria-current="page"{% endif %}><svg class="i"><use href="#i-home"/></svg><span>Home</span></a>
+  <a href="/inventory" {% if nav == 'inventory' %}aria-current="page"{% endif %}><svg class="i"><use href="#i-list"/></svg><span>Cabinet</span></a>
+  <a href="/scan" class="tab-scan" {% if nav == 'scan' %}aria-current="page"{% endif %}><span class="tab-scan-btn"><svg class="i"><use href="#i-camera"/></svg></span><span>Scan</span></a>
+  <a href="/insights" {% if nav == 'insights' %}aria-current="page"{% endif %}><svg class="i"><use href="#i-chart"/></svg><span>Insights</span></a>
+  <a href="/settings" {% if nav == 'settings' %}aria-current="page"{% endif %}><svg class="i"><use href="#i-gear"/></svg><span>Settings</span></a>
+</nav>
+<script src="/static/js/app.js?v={{ asset_v }}" defer></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

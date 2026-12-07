@@ -1,0 +1,217 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Settings</h1></div>
+
+<nav class="toc" aria-label="Sections">
+  <a href="#device">This device</a><a href="#household">Household</a><a href="#locations">Locations</a>
+  <a href="#people">People</a><a href="#calendar">Calendar</a><a href="#notifications">Alerts</a><a href="#scanner">Scanner</a><a href="#data">Data</a>
+</nav>
+
+<section class="card" id="device">
+  <h2 class="card-title"><svg class="i"><use href="#i-user"/></svg>Who uses this device?</h2>
+  <p class="muted">Changes made from this phone are logged under this name in the activity history.</p>
+  <form method="post" action="/settings/device" class="inline-form">
+    <select name="person_id" aria-label="Person">
+      <option value="">Shared device</option>
+      {% for person, n in people %}<option value="{{ person.id }}" {% if actor_id == person.id %}selected{% endif %}>{{ person.icon }} {{ person.name }}</option>{% endfor %}
+    </select>
+    <button class="btn" type="submit">Save</button>
+  </form>
+</section>
+
+<section class="card" id="household">
+  <h2 class="card-title"><svg class="i"><use href="#i-home"/></svg>Household</h2>
+  <form method="post" action="/settings/prefs" class="form">
+    <div class="field-row">
+      <label class="field"><span class="label">Household name</span><input name="household_name" maxlength="60" value="{{ prefs.household_name }}"></label>
+      <label class="field"><span class="label">Currency symbol</span><input name="currency" maxlength="4" value="{{ prefs.currency }}" placeholder="₹, $, €"></label>
+    </div>
+    <div class="field-row">
+      <label class="field">
+        <span class="label">“Expiring soon” means within</span>
+        <span class="input-suffix"><input name="warn_days" inputmode="numeric" value="{{ prefs.warn_days }}"><span>days</span></span>
+      </label>
+      <label class="field">
+        <span class="label">Default low-stock alert</span>
+        <span class="input-suffix"><input name="low_stock_pct" inputmode="numeric" value="{{ prefs.low_stock_pct }}"><span>% of pack left</span></span>
+      </label>
+    </div>
+    <label class="field">
+      <span class="label">Dates like 03/04/2027 mean</span>
+      <select name="date_order">
+        <option value="DMY" {% if prefs.date_order == 'DMY' %}selected{% endif %}>3 April 2027 (day first — most of the world)</option>
+        <option value="MDY" {% if prefs.date_order == 'MDY' %}selected{% endif %}>March 4, 2027 (month first — US)</option>
+      </select>
+      <span class="help">Only used when the scanner can't tell day from month.</span>
+    </label>
+    <input type="hidden" name="digest_frequency" value="{{ prefs.digest_frequency }}">
+    <input type="hidden" name="digest_weekday" value="{{ prefs.digest_weekday }}">
+    <input type="hidden" name="digest_time" value="{{ prefs.digest_time }}">
+    <div class="form-actions"><button class="btn btn-primary" type="submit">Save</button></div>
+  </form>
+</section>
+
+<section class="card" id="locations">
+  <h2 class="card-title"><svg class="i"><use href="#i-pin"/></svg>Locations</h2>
+  <p class="muted">Cabinets, kits and bags where medicines live.</p>
+  <ul class="manage-list">
+    {% for loc, n in locations %}
+    <li>
+      <form method="post" action="/settings/locations/{{ loc.id }}" class="manage-row">
+        <input name="icon" value="{{ loc.icon }}" maxlength="8" class="emoji-input" aria-label="Icon">
+        <input name="name" value="{{ loc.name }}" maxlength="60" required aria-label="Name">
+        <span class="count" title="active packs">{{ n }}</span>
+        <button class="btn btn-sm" type="submit">Save</button>
+      </form>
+      <form method="post" action="/settings/locations/{{ loc.id }}/delete" class="manage-delete" data-confirm="Remove {{ loc.name }}?{% if n %} Its {{ n }} pack(s) will move to the location you picked.{% endif %}">
+        {% if n %}
+        <select name="move_to" aria-label="Move its packs to">
+          <option value="">packs → no location</option>
+          {% for other, _ in locations if other.id != loc.id %}<option value="{{ other.id }}">packs → {{ other.label }}</option>{% endfor %}
+        </select>
+        {% endif %}
+        <button class="btn btn-sm btn-danger-ghost" type="submit" aria-label="Remove {{ loc.name }}"><svg class="i"><use href="#i-trash"/></svg></button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+  <form method="post" action="/settings/locations" class="manage-row add-row">
+    <input name="icon" maxlength="8" class="emoji-input" placeholder="📦" aria-label="Icon">
+    <input name="name" maxlength="60" required placeholder="New location, e.g. Car kit" aria-label="Name">
+    <button class="btn btn-sm btn-primary" type="submit"><svg class="i"><use href="#i-plus"/></svg>Add</button>
+  </form>
+  <div class="quick-add">
+    {% set existing = locations|map(attribute=0)|map(attribute='name')|map('lower')|list %}
+    {% for icon, name in [('🚗','Car kit'), ('🧳','Travel bag'), ('🧊','Fridge'), ('🩹','First-aid box'), ('🛏️','Bedroom'), ('🍳','Kitchen'), ('💼','Office'), ('🎒','School bag')] if name|lower not in existing %}
+    <form method="post" action="/settings/locations"><input type="hidden" name="icon" value="{{ icon }}"><input type="hidden" name="name" value="{{ name }}"><button class="chip chip-add" type="submit">+ {{ icon }} {{ name }}</button></form>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="card" id="people">
+  <h2 class="card-title"><svg class="i"><use href="#i-user"/></svg>People &amp; pets</h2>
+  <p class="muted">Assign medicines to a family member — or leave them shared.</p>
+  <ul class="manage-list">
+    {% for person, n in people %}
+    <li>
+      <form method="post" action="/settings/people/{{ person.id }}" class="manage-row">
+        <input type="color" name="color" value="{{ person.color }}" aria-label="Colour">
+        <input name="name" value="{{ person.name }}" maxlength="60" required aria-label="Name">
+        <select name="kind" aria-label="Kind">
+          {% for k, label in [('adult','Adult'), ('child','Child'), ('pet','Pet')] %}<option value="{{ k }}" {% if person.kind == k %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+        <span class="count" title="active packs">{{ n }}</span>
+        <button class="btn btn-sm" type="submit">Save</button>
+      </form>
+      <form method="post" action="/settings/people/{{ person.id }}/delete" class="manage-delete" data-confirm="Remove {{ person.name }}? Their medicines become shared.">
+        <button class="btn btn-sm btn-danger-ghost" type="submit" aria-label="Remove {{ person.name }}"><svg class="i"><use href="#i-trash"/></svg></button>
+      </form>
+    </li>
+    {% else %}
+    <li class="muted">No profiles yet.</li>
+    {% endfor %}
+  </ul>
+  <form method="post" action="/settings/people" class="manage-row add-row">
+    <input type="color" name="color" value="#2563eb" aria-label="Colour">
+    <input name="name" maxlength="60" required placeholder="Name" aria-label="Name">
+    <select name="kind" aria-label="Kind"><option value="adult">Adult</option><option value="child">Child</option><option value="pet">Pet</option></select>
+    <button class="btn btn-sm btn-primary" type="submit"><svg class="i"><use href="#i-plus"/></svg>Add</button>
+  </form>
+</section>
+
+<section class="card" id="calendar">
+  <h2 class="card-title"><svg class="i"><use href="#i-clock"/></svg>Expiry calendar</h2>
+  <p class="muted">Subscribe once on each phone and expiry reminders appear in the phone's own calendar — no app needed. Each pack gets an event {{ prefs.warn_days }} days before it expires and one on the day.</p>
+  <div class="calendar-row">
+    <div class="qr-box"><img src="/calendar-qr" alt="QR code for the calendar subscription" width="160" height="160"></div>
+    <div class="grow">
+      <p><a class="btn btn-sm btn-primary" href="{{ calendar_url.replace('http://', 'webcal://', 1).replace('https://', 'webcal://', 1) }}">Subscribe on this device</a></p>
+      <p class="small muted">Or scan the code with a phone camera, or add this address as a calendar subscription:</p>
+      <div class="url-box">{{ calendar_url }}</div>
+      <p class="small muted">The link is secret — anyone with it can see your medicine list. iPhone: Settings → Calendar → Accounts → Add Subscribed Calendar. Google Calendar: Other calendars → From URL.</p>
+      <form method="post" action="/settings/calendar-reset" data-confirm="Create a new link? Every phone will need to subscribe again."><button class="btn btn-sm btn-ghost" type="submit">Make a new link</button></form>
+    </div>
+  </div>
+</section>
+
+<section class="card" id="notifications">
+  <h2 class="card-title"><svg class="i"><use href="#i-bell"/></svg>Alerts &amp; notifications</h2>
+  <form method="post" action="/settings/prefs" class="form">
+    <input type="hidden" name="household_name" value="{{ prefs.household_name }}">
+    <div class="field-row field-row-3">
+      <label class="field">
+        <span class="label">Send a digest</span>
+        <select name="digest_frequency">
+          <option value="daily" {% if prefs.digest_frequency == 'daily' %}selected{% endif %}>Daily, when something is new</option>
+          <option value="weekly" {% if prefs.digest_frequency == 'weekly' %}selected{% endif %}>Weekly summary</option>
+          <option value="off" {% if prefs.digest_frequency == 'off' %}selected{% endif %}>Off</option>
+        </select>
+      </label>
+      <label class="field">
+        <span class="label">Weekly on</span>
+        <select name="digest_weekday">{% for d in weekdays %}<option value="{{ loop.index0 }}" {% if prefs.digest_weekday == loop.index0 %}selected{% endif %}>{{ d }}</option>{% endfor %}</select>
+      </label>
+      <label class="field"><span class="label">At</span><input type="time" name="digest_time" value="{{ prefs.digest_time }}"></label>
+    </div>
+    <div class="form-actions"><button class="btn btn-primary" type="submit">Save schedule</button></div>
+  </form>
+  <div class="channels">
+    <h3>Channels</h3>
+    {% if channels %}
+    <p>{% for c in channels %}<span class="chip chip-on"><svg class="i"><use href="#i-check"/></svg>{{ c }}</span>{% endfor %}</p>
+    {% else %}
+    <p class="muted">No channels configured. The dashboard always shows alerts; to also get pushes, set one of these in <code>medpi.env</code> on the Pi and restart:</p>
+    {% endif %}
+    <ul class="channel-help small">
+      <li><strong>ntfy</strong> (recommended, can run on the Pi itself): <code>MEDPI_NTFY_URL=http://medpi.local:8080/medicines</code></li>
+      <li><strong>Home Assistant</strong> webhook: <code>MEDPI_WEBHOOK_URL=http://homeassistant.local:8123/api/webhook/medpi</code></li>
+      <li><strong>Telegram</strong>: <code>MEDPI_TELEGRAM_BOT_TOKEN</code> + <code>MEDPI_TELEGRAM_CHAT_ID</code></li>
+      <li><strong>Email</strong>: <code>MEDPI_SMTP_HOST</code>, <code>MEDPI_SMTP_USER</code>, <code>MEDPI_SMTP_PASSWORD</code>, <code>MEDPI_SMTP_TO</code></li>
+      <li><strong>Anything else</strong> via <a href="https://github.com/caronc/apprise/wiki">Apprise</a> URLs: <code>MEDPI_APPRISE_URLS=tgram://… mailto://…</code></li>
+    </ul>
+    <p class="small muted">Telegram and email send medicine names over the internet; ntfy (self-hosted) and Home Assistant keep everything at home.</p>
+    <div class="button-row">
+      <form method="post" action="/settings/notify-test"><button class="btn btn-sm" type="submit"><svg class="i"><use href="#i-bell"/></svg>Send a test</button></form>
+      <form method="post" action="/settings/digest-now"><button class="btn btn-sm" type="submit">Send digest now</button></form>
+    </div>
+    {% if last_digest %}<p class="small muted">Last digest check: {{ last_digest.replace('T', ' ') }}</p>{% endif %}
+  </div>
+</section>
+
+<section class="card" id="scanner">
+  <h2 class="card-title"><svg class="i"><use href="#i-spark"/></svg>Scanner</h2>
+  <dl class="facts">
+    <dt>OCR engine</dt><dd>{{ engine.label }}</dd>
+    <dt>Installed</dt><dd>RapidOCR {{ '✓' if engine.available.rapidocr else '✗' }} · Tesseract {{ '✓' if engine.available.tesseract else '✗' }} · Barcodes {{ '✓' if engine.barcodes else '✗' }}</dd>
+    <dt>Mac model</dt><dd>{% if engine.vlm %}{{ engine.vlm_model }} — offered as “Ask the Mac” on hard photos{% else %}Off <span class="muted small">(set <code>MEDPI_VLM_URL</code> to an Ollama server on your Mac)</span>{% endif %}</dd>
+    <dt>Privacy</dt><dd>{% if engine.redact %}Patient names and NRIC numbers on dispensing labels are blurred in saved photos{% else %}Blurring of personal details is off{% endif %}</dd>
+    <dt>Product list</dt><dd>{% if reference_counts %}{% for source, n in reference_counts %}{{ source or 'imported' }}: {{ '{:,}'.format(n) }} products{{ ', ' if not loop.last }}{% endfor %}{% else %}None <span class="muted small">— import one with <code>medpi import-products listing.csv --source HSA</code> to improve name matching</span>{% endif %}</dd>
+  </dl>
+  <p class="small muted">Every saved scan records what was predicted vs. what you saved. See accuracy on the <a href="/insights#ocr">Insights</a> page, or export the data to improve the model.</p>
+</section>
+
+<section class="card" id="data">
+  <h2 class="card-title"><svg class="i"><use href="#i-download"/></svg>Your data</h2>
+  <div class="button-row">
+    <a class="btn btn-sm" href="/api/v1/export/inventory.csv"><svg class="i"><use href="#i-download"/></svg>Inventory (CSV)</a>
+    <a class="btn btn-sm" href="/report"><svg class="i"><use href="#i-printer"/></svg>Printable list (PDF)</a>
+    <form method="post" action="/settings/backup"><button class="btn btn-sm" type="submit"><svg class="i"><use href="#i-box"/></svg>Create full backup</button></form>
+    <a class="btn btn-sm btn-ghost" href="/export/training-data.zip"><svg class="i"><use href="#i-spark"/></svg>OCR training data</a>
+    <a class="btn btn-sm btn-ghost" href="/sticker"><svg class="i"><use href="#i-printer"/></svg>QR sticker for the cabinet</a>
+  </div>
+  {% if backups %}
+  <h3>Backups on the Pi</h3>
+  <ul class="file-list">
+    {% for b in backups %}<li><a href="/export/backups/{{ b.name }}"><svg class="i"><use href="#i-download"/></svg>{{ b.name }}</a><span class="muted small">{{ b.size|filesize }} · {{ b.created.strftime('%d %b %Y %H:%M') }}</span></li>{% endfor %}
+  </ul>
+  {% endif %}
+  <p class="small muted">A database backup runs every night at {{ settings.backup_time }} (keeping {{ settings.backup_keep }}). Restore with <code>medpi restore &lt;file.zip&gt;</code>.</p>
+</section>
+
+<section class="card">
+  <h2 class="card-title"><svg class="i"><use href="#i-lock"/></svg>Privacy</h2>
+  <p class="muted">MedPi runs entirely on this Raspberry Pi. Photos, OCR and your inventory never leave your home network unless you turn on Telegram or email notifications.</p>
+  {% if auth_enabled %}<form method="post" action="/logout"><button class="btn btn-sm btn-ghost" type="submit">Sign out of this device</button></form>{% else %}<p class="small muted">Anyone on your Wi-Fi can open MedPi. Set <code>MEDPI_ACCESS_CODE</code> to require a household code.</p>{% endif %}
+</section>
+{% endblock %}

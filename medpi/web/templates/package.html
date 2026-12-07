@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, person_chip, qty_bar %}
+{% block title %}{{ pkg.medicine.name }}{% endblock %}
+{% block content %}
+{% set med = pkg.medicine %}
+<div class="page-head">
+  <a class="back" href="/medicines/{{ med.id }}"><svg class="i"><use href="#i-back"/></svg>{{ med.name }}</a>
+  <div class="page-head-row">
+    <div>
+      <h1>{{ med.name }}{% if med.strength %} <span class="muted">{{ med.strength }}</span>{% endif %}</h1>
+      {% if med.subtitle %}<p class="muted lead">{{ med.subtitle }}</p>{% endif %}
+    </div>
+    <a class="btn btn-sm btn-ghost" href="/packages/{{ pkg.id }}/edit"><svg class="i"><use href="#i-edit"/></svg>Edit</a>
+  </div>
+</div>
+
+<section class="card status-card status-{{ state }}">
+  <div class="status-main">
+    {{ badge(state) }}
+    <div class="status-date">{{ pkg.effective_label or 'No expiry date' }}</div>
+    <div class="status-rel">
+      {% if pkg.status == 'active' %}{{ pkg.expiry_phrase(today) }}{% else %}{{ pkg.status_reason or STATE_LABELS[pkg.status] }}{% if pkg.status_changed_at %} · {{ pkg.status_changed_at|localtime('%d %b %Y') }}{% endif %}{% endif %}
+    </div>
+    {% if pkg.pao_governs %}<div class="source-note">Printed expiry {{ pkg.expiry_label or '—' }} · opened {{ pkg.opened_on.strftime('%d %b %Y') }}, use within {{ pkg.pao_days }} days</div>
+    {% elif pkg.source_label and pkg.expiry_date %}<div class="source-note">Date {{ pkg.source_label }}</div>{% endif %}
+    {% if not pkg.expiry_date %}<a class="btn btn-sm" href="/packages/{{ pkg.id }}/edit">Add expiry date</a>{% endif %}
+  </div>
+  <dl class="facts facts-grid">
+    <dt>Left</dt><dd>{% if pkg.quantity_label %}{{ qty_bar(pkg) }} {{ pkg.quantity_label }}{% else %}<span class="muted">not tracked</span>{% endif %}{% if low %} <span class="badge badge-low">Low stock</span>{% endif %}</dd>
+    <dt>Kept in</dt><dd>{{ pkg.location.label if pkg.location else '—' }}</dd>
+    <dt>For</dt><dd>{% if pkg.person %}{{ person_chip(pkg.person) }}{% else %}Everyone{% endif %}</dd>
+    {% if med.storage == 'fridge' %}<dt>Storage</dt><dd><span class="badge badge-fridge">Keep in the fridge (2–8 °C)</span></dd>{% elif med.storage == 'room' %}<dt>Storage</dt><dd>Room temperature</dd>{% endif %}
+    {% if pkg.batch_number %}<dt>Batch</dt><dd>{{ pkg.batch_number }}</dd>{% endif %}
+    {% if pkg.mfg_date %}<dt>Made</dt><dd>{{ pkg.mfg_date|expiry('month') }}</dd>{% endif %}
+    {% if pkg.opened_on %}<dt>Opened</dt><dd>{{ pkg.opened_on.strftime('%d %b %Y') }}{% if pkg.pao_days %} · use within {{ pkg.pao_days }} days ({{ pkg.pao_expiry.strftime('%d %b %Y') }}){% endif %}</dd>{% endif %}
+    {% if pkg.price is not none %}<dt>Price</dt><dd>{{ prefs.currency }}{{ '%.2f'|format(pkg.price) }}</dd>{% endif %}
+    {% if pkg.notes %}<dt>Notes</dt><dd class="pre">{{ pkg.notes }}</dd>{% endif %}
+  </dl>
+</section>
+
+{% if pkg.status == 'active' %}
+<section class="card actions-card">
+  <h2 class="card-title">Quick actions</h2>
+  <div class="action-grid">
+    {% if pkg.quantity_total or pkg.quantity_remaining %}
+    <form method="post" action="/packages/{{ pkg.id }}/use" class="use-form">
+      <label class="visually-hidden" for="use-amount">Amount used</label>
+      <div class="stepper">
+        <button type="button" class="btn btn-icon" data-step="-1" aria-label="Less"><svg class="i"><use href="#i-minus"/></svg></button>
+        <input id="use-amount" name="amount" value="1" inputmode="decimal" size="3">
+        <button type="button" class="btn btn-icon" data-step="1" aria-label="More"><svg class="i"><use href="#i-plus"/></svg></button>
+      </div>
+      <button class="btn btn-primary" type="submit">Log use{% if pkg.unit %} ({{ pkg.unit }}){% endif %}</button>
+    </form>
+    {% endif %}
+    <form method="post" action="/packages/{{ pkg.id }}/status">
+      <input type="hidden" name="status" value="used_up">
+      <input type="hidden" name="reason" value="Finished">
+      <button class="btn" type="submit"><svg class="i"><use href="#i-check"/></svg>Used up</button>
+    </form>
+    {% if state == 'expired' %}
+    <form method="post" action="/packages/{{ pkg.id }}/status">
+      <input type="hidden" name="status" value="discarded">
+      <input type="hidden" name="reason" value="{{ 'Past use-by after opening' if pkg.pao_governs else 'Expired' }}">
+      <input type="hidden" name="next" value="/add?medicine_id={{ med.id }}">
+      <button class="btn" type="submit"><svg class="i"><use href="#i-undo"/></svg>Replaced it</button>
+    </form>
+    {% endif %}
+    <form method="post" action="/packages/{{ pkg.id }}/move" class="inline-form">
+      <select name="location_id" aria-label="Move to" data-autosubmit>
+        <option value="">Move to…</option>
+        {% for loc in locations if loc.id != pkg.location_id %}<option value="{{ loc.id }}">{{ loc.label }}</option>{% endfor %}
+      </select>
+      <noscript><button class="btn btn-sm" type="submit">Move</button></noscript>
+    </form>
+  </div>
+  {% if not pkg.opened_on %}
+  <div class="pao-box">
+    <strong>Opened it?</strong>
+    <span class="muted small">Some medicines must be used within a set time once opened (eye drops, insulin, some liquids). Check the leaflet.</span>
+    <form method="post" action="/packages/{{ pkg.id }}/open">
+      <label class="field"><span class="label">Opened on</span><input type="date" name="opened_on" value="{{ today.isoformat() }}"></label>
+      <label class="field"><span class="label">Use within (days)</span><input name="pao_days" inputmode="numeric" value="{{ pao_suggestion or '' }}" placeholder="optional"></label>
+      <button class="btn" type="submit">Mark as opened</button>
+    </form>
+    {% if pao_suggestion and not med.default_pao_days %}<p class="help">{{ pao_suggestion }} days is a typical leaflet value for this kind of medicine — please check yours.</p>{% endif %}
+  </div>
+  {% endif %}
+  <details class="discard">
+    <summary class="btn btn-danger-ghost"><svg class="i"><use href="#i-trash"/></svg>Discard…</summary>
+    <form method="post" action="/packages/{{ pkg.id }}/status" class="discard-form">
+      <input type="hidden" name="status" value="discarded">
+      <fieldset>
+        <legend>Why?</legend>
+        {% for r in reasons %}
+        <label class="radio"><input type="radio" name="reason" value="{{ r }}" {% if state == 'expired' and r == 'Expired' %}checked{% endif %}> {{ r }}</label>
+        {% endfor %}
+        <input name="reason_other" placeholder="Other reason" maxlength="200" class="reason-other">
+      </fieldset>
+      <button class="btn btn-danger" type="submit">Mark as discarded</button>
+      <p class="help">Return unwanted medicines to a pharmacy, or follow your local disposal guidance.</p>
+    </form>
+  </details>
+</section>
+{% else %}
+<section class="card">
+  <form method="post" action="/packages/{{ pkg.id }}/status" class="row-form">
+    <input type="hidden" name="status" value="active">
+    <p class="muted">This pack is {{ STATE_LABELS[pkg.status]|lower }}.</p>
+    <button class="btn" type="submit"><svg class="i"><use href="#i-undo"/></svg>Put back in the cabinet</button>
+  </form>
+</section>
+{% endif %}
+
+{% if pkg.photos %}
+<section class="card">
+  <h2 class="card-title">Photos</h2>
+  <div class="photo-grid">
+    {% for ph in pkg.photos %}
+    <a href="{{ photo_url(ph) }}" target="_blank" rel="noopener" class="photo"><img src="{{ photo_url(ph, True) }}" alt="{{ ph.kind }} photo" loading="lazy"><span>{{ ph.kind }}</span></a>
+    {% endfor %}
+  </div>
+  {% if scans %}
+  <details class="ocr-details">
+    <summary>What the scanner read</summary>
+    {% for s in scans %}
+    {% set r = s.result %}
+    <div class="ocr-run">
+      <p class="small muted">{{ s.engine }} · {{ s.duration_ms }} ms{% if s.expiry_guess %} · expiry guess {{ s.expiry_guess|expiry(s.expiry_precision or 'day') }} ({{ (s.expiry_confidence * 100)|round|int }}%){% endif %}</p>
+      {% if r.barcodes %}<p class="small">{% for b in r.barcodes %}<span class="chip"><svg class="i"><use href="#i-barcode"/></svg>{{ b.format }}{% if b.gtin %} · GTIN {{ b.gtin }}{% endif %}</span>{% endfor %}</p>{% endif %}
+      <pre class="ocr-pre">{{ s.raw_text or '(no text found)' }}</pre>
+    </div>
+    {% endfor %}
+  </details>
+  {% endif %}
+</section>
+{% endif %}
+
+{% if siblings %}
+<section class="card">
+  <h2 class="card-title">Other packs of {{ med.name }}</h2>
+  <div class="rows rows-compact">
+    {% for s in siblings %}
+    {% set st = s.state(today, prefs.warn_days) %}
+    <a class="row row-{{ st }}" href="/packages/{{ s.id }}">
+      <span class="row-stripe" aria-hidden="true"></span>
+      <span class="row-main"><span class="row-title">{{ s.expiry_label or 'No date' }}</span><span class="row-meta"><span>{{ s.location.label if s.location else '' }}</span><span>{{ s.quantity_label }}</span></span></span>
+      <span class="row-side">{{ badge(st) }}</span>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section class="card">
+  <h2 class="card-title">History</h2>
+  <ul class="timeline">
+    {% for e in events %}
+    <li class="t-{{ e.kind }}">
+      <span class="t-dot" aria-hidden="true"></span>
+      <div>{{ e.detail }}<div class="small muted">{{ e.created_at|localtime }}{% if e.actor %} · {{ e.actor }}{% endif %}</div></div>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+
+<form method="post" action="/packages/{{ pkg.id }}/delete" class="danger-zone" data-confirm="Delete this package and its photos? Use “Discard” instead if you threw it away — that keeps your waste statistics.">
+  <button class="btn btn-sm btn-danger-ghost" type="submit"><svg class="i"><use href="#i-trash"/></svg>Delete package</button>
+</form>
+{% endblock %}

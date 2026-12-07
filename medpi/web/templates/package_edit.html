@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Edit pack{% endblock %}
+{% block content %}
+<div class="page-head">
+  <a class="back" href="/packages/{{ pkg.id }}"><svg class="i"><use href="#i-back"/></svg>Back</a>
+  <h1>Edit pack of {{ pkg.medicine.name }}</h1>
+  <p class="muted">To rename the medicine or change its tags, <a href="/medicines/{{ pkg.medicine.id }}/edit">edit the medicine</a>.</p>
+</div>
+<form method="post" action="/packages/{{ pkg.id }}/edit" class="card form">
+  {% if error %}<div class="flash flash-error" role="alert"><svg class="i"><use href="#i-alert"/></svg><span>{{ error }}</span></div>{% endif %}
+  <div class="field field-wide">
+    <span class="label">Expiry date</span>
+    {% set prec = v.expiry_precision or 'month' %}
+    <div class="expiry-input" data-expiry>
+      <div class="seg" role="radiogroup" aria-label="Expiry precision">
+        <label><input type="radio" name="expiry_precision" value="month" {% if prec == 'month' %}checked{% endif %}><span>Month / year</span></label>
+        <label><input type="radio" name="expiry_precision" value="day" {% if prec == 'day' %}checked{% endif %}><span>Exact day</span></label>
+      </div>
+      <input type="month" name="expiry_month" value="{{ v.expiry_month or '' }}" placeholder="YYYY-MM" data-for="month" {% if prec != 'month' %}hidden{% endif %}>
+      <input type="date" name="expiry_day" value="{{ v.expiry_day or '' }}" data-for="day" {% if prec != 'day' %}hidden{% endif %}>
+    </div>
+  </div>
+  <div class="field-row field-row-3">
+    <label class="field"><span class="label">Pack size</span><input name="quantity_total" inputmode="decimal" value="{{ v.quantity_total if v.quantity_total is not none else '' }}"></label>
+    <label class="field"><span class="label">Left now</span><input name="quantity_remaining" inputmode="decimal" value="{{ v.quantity_remaining if v.quantity_remaining is not none else '' }}"></label>
+    <label class="field"><span class="label">Unit</span><input name="unit" list="unit-list" maxlength="20" value="{{ v.unit or '' }}"><datalist id="unit-list">{% for u in units %}<option value="{{ u }}">{% endfor %}</datalist></label>
+  </div>
+  <div class="field-row">
+    <label class="field">
+      <span class="label">Where is it kept?</span>
+      <select name="location_id">
+        <option value="">— No location —</option>
+        {% for loc in locations %}<option value="{{ loc.id }}" {% if v.location_id is not none and v.location_id|string == loc.id|string %}selected{% endif %}>{{ loc.label }}</option>{% endfor %}
+      </select>
+    </label>
+    <label class="field">
+      <span class="label">For whom?</span>
+      <select name="person_id">
+        <option value="">Everyone (shared)</option>
+        {% for p in people %}<option value="{{ p.id }}" {% if v.person_id is not none and v.person_id|string == p.id|string %}selected{% endif %}>{{ p.icon }} {{ p.name }}</option>{% endfor %}
+      </select>
+    </label>
+  </div>
+  <div class="field-row field-row-3">
+    <label class="field"><span class="label">Opened on</span><input type="date" name="opened_on" value="{{ v.opened_on or '' }}"></label>
+    <label class="field"><span class="label">Use within … days of opening</span><input name="pao_days" inputmode="numeric" value="{{ v.pao_days or '' }}" placeholder="optional"></label>
+    <label class="field"><span class="label">Manufactured</span><input type="date" name="mfg_date" value="{{ v.mfg_date or '' }}"></label>
+  </div>
+  <div class="field-row field-row-3">
+    <label class="field"><span class="label">Batch / lot</span><input name="batch_number" maxlength="40" value="{{ v.batch_number or '' }}"></label>
+    <label class="field"><span class="label">Price{% if prefs.currency %} ({{ prefs.currency }}){% endif %}</span><input name="price" inputmode="decimal" value="{{ v.price if v.price is not none else '' }}"></label>
+  </div>
+  <label class="field field-wide"><span class="label">Notes</span><textarea name="notes" rows="3" maxlength="2000">{{ v.notes or '' }}</textarea></label>
+  <div class="form-actions">
+    <button class="btn btn-primary btn-lg" type="submit"><svg class="i"><use href="#i-check"/></svg>Save changes</button>
+    <a class="btn btn-lg btn-ghost" href="/packages/{{ pkg.id }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

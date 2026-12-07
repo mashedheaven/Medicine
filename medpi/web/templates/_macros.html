@@ -1,0 +1,48 @@
+{% macro badge(state) -%}
+<span class="badge badge-{{ state }}">{{ STATE_LABELS.get(state, state) }}</span>
+{%- endmacro %}
+
+{% macro person_chip(person) -%}
+{% if person %}<span class="person-chip" style="--pc: {{ person.color }}">{{ person.icon }} {{ person.name }}</span>{% endif %}
+{%- endmacro %}
+
+{% macro qty_bar(pkg) -%}
+{% if pkg.fraction_left is not none %}
+<span class="qty-bar" role="img" aria-label="{{ (pkg.fraction_left * 100)|round|int }}% left"><span style="width: {{ (pkg.fraction_left * 100)|round(1) }}%"></span></span>
+{% endif %}
+{%- endmacro %}
+
+{% macro package_row(r, today, show_location=True, show_person=True) -%}
+{% set pkg = r.pkg %}
+<a class="row row-{{ r.state }}" href="/packages/{{ pkg.id }}">
+  <span class="row-stripe" aria-hidden="true"></span>
+  <span class="row-main">
+    <span class="row-title">{{ pkg.medicine.name }}{% if pkg.medicine.strength %} <span class="muted">{{ pkg.medicine.strength }}</span>{% endif %}</span>
+    <span class="row-meta">
+      {% if pkg.medicine.form %}<span>{{ pkg.medicine.form|capitalize }}</span>{% endif %}
+      {% if show_location and pkg.location %}<span>{{ pkg.location.label }}</span>{% endif %}
+      {% if show_person %}{{ person_chip(pkg.person) }}{% endif %}
+      {% if pkg.quantity_label %}<span class="row-qty">{{ qty_bar(pkg) }}{{ pkg.quantity_label }}</span>{% endif %}
+      {% if r.low %}<span class="badge badge-low">Low stock</span>{% endif %}
+      {% if r.reason and r.reason != 'match' %}<span class="hint">{{ r.reason }}</span>{% endif %}
+    </span>
+  </span>
+  <span class="row-side">
+    {{ badge(r.state) }}
+    <span class="row-date">{{ pkg.effective_label or 'No date' }}{% if pkg.pao_governs %} <span class="muted">(opened)</span>{% endif %}</span>
+    {% if r.state in ('expired', 'expiring') and r.days_left is not none %}<span class="row-rel">{{ r.days_left|humanize_days }}</span>{% endif %}
+  </span>
+</a>
+{%- endmacro %}
+
+{% macro field_select(name, label, options, value, empty_label=None, id=None) -%}
+<label class="field">
+  <span class="label">{{ label }}</span>
+  <select name="{{ name }}" id="{{ id or name }}">
+    {% if empty_label is not none %}<option value="">{{ empty_label }}</option>{% endif %}
+    {% for opt_value, opt_label in options %}
+    <option value="{{ opt_value }}" {% if value is not none and value|string == opt_value|string %}selected{% endif %}>{{ opt_label }}</option>
+    {% endfor %}
+  </select>
+</label>
+{%- endmacro %}

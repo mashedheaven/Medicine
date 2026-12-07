@@ -1,0 +1,16 @@
+services:
+  medpi:
+    build: .
+    image: medpi:latest
+    container_name: medpi
+    restart: unless-stopped
+    ports:
+      - "80:8000"
+    volumes:
+      - ./data:/data
+    environment:
+      TZ: ${TZ:-UTC}             # digests and nightly backups run on local time
+      MEDPI_BASE_URL: ${MEDPI_BASE_URL:-http://medpi.local}
+      MEDPI_ACCESS_CODE: ${MEDPI_ACCESS_CODE:-}
+    # Put notification settings (see .env.example) in a file and uncomment:
+    # env_file: medpi.env

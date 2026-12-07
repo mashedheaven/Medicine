@@ -1,0 +1,146 @@
+{# Shared by scan.html and add.html. Expects: v (values), locations, people, forms, units, tag_suggestions, medicine_names #}
+{% if error %}<div class="flash flash-error" role="alert"><svg class="i"><use href="#i-alert"/></svg><span>{{ error }}</span></div>{% endif %}
+<input type="hidden" name="medicine_id" id="medicine_id" value="{{ v.medicine_id or '' }}">
+<input type="hidden" name="barcode" id="barcode" value="{{ v.barcode or '' }}">
+<input type="hidden" name="expiry_source" id="expiry_source" value="{{ v.expiry_source or 'manual' }}">
+<input type="hidden" name="expiry_confirmed" id="expiry_confirmed" value="{{ v.expiry_confirmed or '' }}">
+<input type="hidden" name="mfg_date" id="mfg_date" value="{{ v.mfg_date or '' }}">
+
+<fieldset class="form-section" id="medicine-fields">
+  <legend>Medicine</legend>
+  <div class="existing-note" id="existing-note" {% if not v.medicine_id %}hidden{% endif %}>
+    Adding another pack of <strong id="existing-name">{{ v.name }}</strong>.
+    <button type="button" class="link-btn" id="detach-medicine">Save as a different medicine instead</button>
+  </div>
+  <label class="field field-wide">
+    <span class="label">Name <span class="req">*</span><span class="ai-hint" data-hint="name"></span></span>
+    <input name="name" id="f-name" required maxlength="120" autocomplete="off" list="medicine-names"
+           value="{{ v.name or '' }}" placeholder="e.g. Dolo 650, Ibuprofen, Vicks VapoRub">
+    <span class="alts" data-alts="name"></span>
+  </label>
+  <datalist id="medicine-names">{% for n in medicine_names %}<option value="{{ n }}">{% endfor %}</datalist>
+  <div class="field-row">
+    <label class="field">
+      <span class="label">Strength<span class="ai-hint" data-hint="strength"></span></span>
+      <input name="strength" id="f-strength" maxlength="60" value="{{ v.strength or '' }}" placeholder="500 mg">
+      <span class="alts" data-alts="strength"></span>
+    </label>
+    <label class="field">
+      <span class="label">Form<span class="ai-hint" data-hint="form"></span></span>
+      <input name="form" id="f-form" maxlength="40" list="form-list" value="{{ v.form or '' }}" placeholder="tablet">
+      <datalist id="form-list">{% for f in forms %}<option value="{{ f }}">{% endfor %}</datalist>
+    </label>
+  </div>
+  <div class="field-row">
+    <label class="field">
+      <span class="label">Active ingredient<span class="ai-hint" data-hint="active_ingredient"></span></span>
+      <input name="active_ingredient" id="f-active_ingredient" maxlength="200" value="{{ v.active_ingredient or '' }}" placeholder="Paracetamol">
+    </label>
+    <label class="field">
+      <span class="label">Maker / brand<span class="ai-hint" data-hint="brand"></span></span>
+      <input name="brand" id="f-brand" maxlength="120" value="{{ v.brand or '' }}" placeholder="optional">
+    </label>
+  </div>
+  <label class="field field-wide">
+    <span class="label">Tags — your own labels for finding it</span>
+    <input name="tags" id="f-tags" maxlength="300" value="{{ v.tags or '' }}" placeholder="fever, pain">
+    <span class="tag-suggest" id="tag-suggest">
+      {% for t in tag_suggestions[:40] %}<button type="button" class="chip chip-add" data-tag="{{ t }}">+ {{ t }}</button>{% endfor %}
+    </span>
+  </label>
+</fieldset>
+
+<fieldset class="form-section">
+  <legend>This pack</legend>
+  <div class="field field-wide expiry-field" id="expiry-field">
+    <span class="label">Expiry date<span class="ai-hint" data-hint="expiry"></span></span>
+    {% if require_confirm %}
+    <div class="expiry-chips" id="expiry-chips" aria-live="polite"></div>
+    {% endif %}
+    {% set prec = v.expiry_precision or 'month' %}
+    <div class="expiry-input" data-expiry>
+      <div class="seg" role="radiogroup" aria-label="Expiry precision">
+        <label><input type="radio" name="expiry_precision" value="month" {% if prec == 'month' %}checked{% endif %}><span>Month / year</span></label>
+        <label><input type="radio" name="expiry_precision" value="day" {% if prec == 'day' %}checked{% endif %}><span>Exact day</span></label>
+      </div>
+      <input type="month" name="expiry_month" id="f-expiry_month" value="{{ v.expiry_month or '' }}" placeholder="YYYY-MM" data-for="month" {% if prec != 'month' %}hidden{% endif %}>
+      <input type="date" name="expiry_day" id="f-expiry_day" value="{{ v.expiry_day or '' }}" data-for="day" {% if prec != 'day' %}hidden{% endif %}>
+    </div>
+    {% if require_confirm %}
+    <div class="confirm-row">
+      <p class="confirm-note" id="confirm-note">{% if v.expiry_confirmed %}Expiry confirmed.{% else %}Take a photo, or type the date — then confirm it.{% endif %}</p>
+      <button type="button" class="link-btn" id="no-date">No date on the pack</button>
+    </div>
+    {% else %}
+    <span class="alts" data-alts="expiry"></span>
+    {% endif %}
+    <span class="help">“EXP 03/2027” means it can be used until the end of March 2027.</span>
+  </div>
+  <div class="field-row field-row-3">
+    <label class="field">
+      <span class="label">Pack size<span class="ai-hint" data-hint="quantity"></span></span>
+      <input name="quantity_total" id="f-quantity_total" inputmode="decimal" value="{{ v.quantity_total if v.quantity_total is not none else '' }}" placeholder="10">
+    </label>
+    <label class="field">
+      <span class="label">Left now</span>
+      <input name="quantity_remaining" id="f-quantity_remaining" inputmode="decimal" value="{{ v.quantity_remaining if v.quantity_remaining is not none else '' }}" placeholder="all">
+    </label>
+    <label class="field">
+      <span class="label">Unit</span>
+      <input name="unit" id="f-unit" list="unit-list" maxlength="20" value="{{ v.unit or '' }}" placeholder="tablets">
+      <datalist id="unit-list">{% for u in units %}<option value="{{ u }}">{% endfor %}</datalist>
+    </label>
+  </div>
+  <div class="field-row">
+    <label class="field">
+      <span class="label">Where is it kept?</span>
+      <select name="location_id" id="f-location_id">
+        <option value="">— No location —</option>
+        {% for loc in locations %}<option value="{{ loc.id }}" {% if v.location_id is not none and v.location_id|string == loc.id|string %}selected{% endif %}>{{ loc.label }}</option>{% endfor %}
+      </select>
+    </label>
+    <label class="field">
+      <span class="label">For whom?</span>
+      <select name="person_id" id="f-person_id">
+        <option value="">Everyone (shared)</option>
+        {% for p in people %}<option value="{{ p.id }}" {% if v.person_id is not none and v.person_id|string == p.id|string %}selected{% endif %}>{{ p.icon }} {{ p.name }}</option>{% endfor %}
+      </select>
+    </label>
+  </div>
+  <details class="more" {% if v.batch_number or v.price or v.notes or v.opened_on or v.pao_days or v.storage %}open{% endif %}>
+    <summary>More details <span class="muted">storage, opened, batch, price, notes</span></summary>
+    <div class="field-row">
+      <label class="field">
+        <span class="label">Storage<span class="ai-hint" data-hint="storage"></span></span>
+        <select name="storage" id="f-storage">
+          <option value="" {% if not v.storage %}selected{% endif %}>Not specified</option>
+          <option value="room" {% if v.storage == 'room' %}selected{% endif %}>Room temperature</option>
+          <option value="fridge" {% if v.storage == 'fridge' %}selected{% endif %}>Fridge (2–8 °C)</option>
+        </select>
+      </label>
+      <label class="field">
+        <span class="label">Use within … days of opening</span>
+        <input name="pao_days" id="f-pao_days" inputmode="numeric" value="{{ v.pao_days or '' }}" placeholder="e.g. 28 for eye drops">
+        <span class="help">From the leaflet or the open-jar symbol (6M = 180). Leave empty if none.</span>
+      </label>
+    </div>
+    <div class="field-row field-row-3">
+      <label class="field">
+        <span class="label">Batch / lot<span class="ai-hint" data-hint="batch"></span></span>
+        <input name="batch_number" id="f-batch_number" maxlength="40" value="{{ v.batch_number or '' }}">
+      </label>
+      <label class="field">
+        <span class="label">Opened on</span>
+        <input type="date" name="opened_on" id="f-opened_on" value="{{ v.opened_on or '' }}">
+      </label>
+      <label class="field">
+        <span class="label">Price{% if prefs.currency %} ({{ prefs.currency }}){% endif %}</span>
+        <input name="price" id="f-price" inputmode="decimal" value="{{ v.price if v.price is not none else '' }}" placeholder="for waste stats">
+      </label>
+    </div>
+    <label class="field field-wide">
+      <span class="label">Notes</span>
+      <textarea name="notes" id="f-notes" rows="2" maxlength="2000" placeholder="Dosage advice from the doctor, allergies…">{{ v.notes or '' }}</textarea>
+    </label>
+  </details>
+</fieldset>

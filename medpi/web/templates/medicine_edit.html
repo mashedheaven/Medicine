@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Edit {{ med.name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <a class="back" href="/medicines/{{ med.id }}"><svg class="i"><use href="#i-back"/></svg>Back</a>
+  <h1>Edit {{ med.name }}</h1>
+  <p class="muted">Changes apply to every pack of this medicine.</p>
+</div>
+<form method="post" action="/medicines/{{ med.id }}/edit" class="card form">
+  {% if error %}<div class="flash flash-error" role="alert"><svg class="i"><use href="#i-alert"/></svg><span>{{ error }}</span></div>{% endif %}
+  <label class="field field-wide"><span class="label">Name <span class="req">*</span></span><input name="name" required maxlength="120" value="{{ v.name or '' }}"></label>
+  <div class="field-row">
+    <label class="field"><span class="label">Strength</span><input name="strength" maxlength="60" value="{{ v.strength or '' }}"></label>
+    <label class="field"><span class="label">Form</span><input name="form" list="form-list" maxlength="40" value="{{ v.form or '' }}"><datalist id="form-list">{% for f in forms %}<option value="{{ f }}">{% endfor %}</datalist></label>
+  </div>
+  <div class="field-row">
+    <label class="field"><span class="label">Active ingredient</span><input name="active_ingredient" maxlength="200" value="{{ v.active_ingredient or '' }}"></label>
+    <label class="field"><span class="label">Maker / brand</span><input name="brand" maxlength="120" value="{{ v.brand or '' }}"></label>
+  </div>
+  <label class="field field-wide">
+    <span class="label">Tags</span>
+    <input name="tags" id="f-tags" maxlength="300" value="{{ v.tags or '' }}" placeholder="fever, pain">
+    <span class="tag-suggest">{% for t in tag_suggestions[:40] %}<button type="button" class="chip chip-add" data-tag="{{ t }}">+ {{ t }}</button>{% endfor %}</span>
+  </label>
+  <div class="field-row">
+    <label class="field">
+      <span class="label">Storage</span>
+      <select name="storage">
+        <option value="" {% if not v.storage %}selected{% endif %}>Not specified</option>
+        <option value="room" {% if v.storage == 'room' %}selected{% endif %}>Room temperature</option>
+        <option value="fridge" {% if v.storage == 'fridge' %}selected{% endif %}>Fridge (2–8 °C)</option>
+      </select>
+    </label>
+    <label class="field">
+      <span class="label">Once opened, use within (days)</span>
+      <input name="default_pao_days" inputmode="numeric" value="{{ v.default_pao_days or '' }}" placeholder="from the leaflet">
+      <span class="help">Pre-filled when a pack is marked opened. Leave empty if the leaflet gives none.</span>
+    </label>
+  </div>
+  <label class="field">
+    <span class="label">Low-stock alert at</span>
+    <input name="low_stock_threshold" inputmode="decimal" value="{{ v.low_stock_threshold if v.low_stock_threshold is not none else '' }}" placeholder="default: {{ prefs.low_stock_pct }}% of the pack">
+    <span class="help">Units left across all packs. Leave empty for the household default, 0 to turn off.</span>
+  </label>
+  <label class="field field-wide"><span class="label">Notes</span><textarea name="notes" rows="3" maxlength="2000">{{ v.notes or '' }}</textarea></label>
+  <div class="form-actions">
+    <button class="btn btn-primary btn-lg" type="submit"><svg class="i"><use href="#i-check"/></svg>Save</button>
+    <a class="btn btn-lg btn-ghost" href="/medicines/{{ med.id }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}
