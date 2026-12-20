@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0f766e">
+  <meta name="theme-color" content="#edf2f0" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#07110f" media="(prefers-color-scheme: dark)">
   <meta name="color-scheme" content="light dark">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -25,7 +26,7 @@
     </a>
     <nav class="topnav" aria-label="Main">
       <a href="/" {% if nav == 'home' %}aria-current="page"{% endif %}>Home</a>
-      <a href="/inventory" {% if nav == 'inventory' %}aria-current="page"{% endif %}>Inventory</a>
+      <a href="/inventory" {% if nav == 'inventory' %}aria-current="page"{% endif %}>Cabinet</a>
       <a href="/insights" {% if nav == 'insights' %}aria-current="page"{% endif %}>Insights</a>
       <a href="/settings" {% if nav == 'settings' %}aria-current="page"{% endif %}>Settings</a>
       <a class="btn btn-primary btn-sm" href="/scan"><svg class="i"><use href="#i-camera"/></svg>Scan</a>
@@ -43,9 +44,8 @@
   {% endif %}
   {% block content %}{% endblock %}
   <footer class="footer">
-    <span><svg class="i"><use href="#i-lock"/></svg> Your data stays on this device.</span>
+    <p class="footer-note"><svg class="i"><use href="#i-lock"/></svg><span class="disclaimer">Your data stays on this device. MedPi tracks which medicines you have and their printed dates. It does not give medical advice. Dates read from photos can be wrong, so check the pack and leaflet, and ask a pharmacist or doctor before taking any medicine.</span></p>
     <span>MedPi {{ version }} · <a href="/api/docs">API</a></span>
-    <p class="disclaimer small">MedPi tracks which medicines you have and their printed dates. It does not give medical advice. Dates read from photos can be wrong — check the pack and leaflet, and ask a pharmacist or doctor before taking any medicine.</p>
   </footer>
 </main>
 

@@ -5,15 +5,15 @@
 <div class="page-head page-head-row">
   <h1>Cabinet</h1>
   <div class="head-actions">
-    <a class="btn btn-sm btn-ghost" href="/report" title="Printable list for a doctor or pharmacist"><svg class="i"><use href="#i-printer"/></svg>Print</a>
-    <a class="btn btn-sm btn-ghost" href="/api/v1/export/inventory.csv"><svg class="i"><use href="#i-download"/></svg>CSV</a>
+    <a class="chip" href="/report" title="Printable list for a doctor or pharmacist"><svg class="i"><use href="#i-printer"/></svg>Print</a>
+    <a class="chip" href="/api/v1/export/inventory.csv"><svg class="i"><use href="#i-download"/></svg>CSV</a>
   </div>
 </div>
 
 <form class="filters" method="get" action="/inventory" data-autosubmit-form>
   <label class="search">
     <svg class="i"><use href="#i-search"/></svg>
-    <input type="search" name="q" value="{{ f.q }}" placeholder="Search name, ingredient, or a symptom like “fever”" aria-label="Search" enterkeyhint="search">
+    <input type="search" name="q" value="{{ f.q }}" placeholder="Search a name, ingredient or symptom" aria-label="Search" enterkeyhint="search">
   </label>
   <input type="hidden" name="state" value="{{ f.state }}">
   <nav class="state-tabs" aria-label="Filter by status">
@@ -50,7 +50,7 @@
 </form>
 
 <p class="result-count muted">
-  {{ rows|length }} pack{{ '' if rows|length == 1 else 's' }}
+  <span class="m">{{ rows|length }}</span> pack{{ '' if rows|length == 1 else 's' }} shown
   {% if filtered %}· <a href="/inventory">clear filters</a>{% endif %}
 </p>
 
@@ -68,7 +68,7 @@
   <svg class="i i-xl"><use href="#i-search"/></svg>
   {% if filtered %}
   <h2>No matches</h2>
-  <p class="muted">Try another word, or search for what it treats — “allergy”, “headache”, “cough”.</p>
+  <p class="muted">Try another word, or search for what it treats, like “allergy”, “headache” or “cough”.</p>
   {% else %}
   <h2>Nothing here yet</h2>
   <p class="muted">Scan a pack to get started.</p>

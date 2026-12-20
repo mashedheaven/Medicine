@@ -3,7 +3,7 @@
 {%- endmacro %}
 
 {% macro person_chip(person) -%}
-{% if person %}<span class="person-chip" style="--pc: {{ person.color }}">{{ person.icon }} {{ person.name }}</span>{% endif %}
+{% if person %}<span class="person-chip" style="--pc: {{ person.color }}" title="{{ person.kind|capitalize }}">{{ person.name }}</span>{% endif %}
 {%- endmacro %}
 
 {% macro qty_bar(pkg) -%}
@@ -14,14 +14,14 @@
 
 {% macro package_row(r, today, show_location=True, show_person=True) -%}
 {% set pkg = r.pkg %}
-<a class="row row-{{ r.state }}" href="/packages/{{ pkg.id }}">
+<a class="row row-{{ r.state }}{% if r.low and r.state == 'ok' %} row-low{% endif %}" href="/packages/{{ pkg.id }}">
   <span class="row-stripe" aria-hidden="true"></span>
   <span class="row-main">
     <span class="row-title">{{ pkg.medicine.name }}{% if pkg.medicine.strength %} <span class="muted">{{ pkg.medicine.strength }}</span>{% endif %}</span>
     <span class="row-meta">
       {% if pkg.medicine.form %}<span>{{ pkg.medicine.form|capitalize }}</span>{% endif %}
       {% if show_location and pkg.location %}<span>{{ pkg.location.label }}</span>{% endif %}
-      {% if show_person %}{{ person_chip(pkg.person) }}{% endif %}
+      {% if show_person %}{% if pkg.person %}{{ person_chip(pkg.person) }}{% else %}<span>Shared</span>{% endif %}{% endif %}
       {% if pkg.quantity_label %}<span class="row-qty">{{ qty_bar(pkg) }}{{ pkg.quantity_label }}</span>{% endif %}
       {% if r.low %}<span class="badge badge-low">Low stock</span>{% endif %}
       {% if r.reason and r.reason != 'match' %}<span class="hint">{{ r.reason }}</span>{% endif %}

@@ -53,6 +53,7 @@
     </div>
     <div class="chart-axis" aria-hidden="true">{% for t in d.timeline %}<span>{{ t.label }}</span>{% endfor %}</div>
   </div>
+  <div class="chart-legend" aria-hidden="true"><span class="is-expired">Already expired</span><span>Next 12 months</span></div>
   <details class="table-view">
     <summary>Show as table</summary>
     <table class="data-table">
@@ -66,7 +67,7 @@
   <section class="card">
     <h2 class="card-title">What expires unused, by tag</h2>
     <p class="card-help muted">Packs discarded after expiring, last 12 months.</p>
-    {% if d.wasted_by_tag %}{{ hbars(d.wasted_by_tag, d.wasted_count, waste=True) }}{% else %}<p class="muted">Nothing thrown away expired this year. 🎉</p>{% endif %}
+    {% if d.wasted_by_tag %}{{ hbars(d.wasted_by_tag, d.wasted_count, waste=True) }}{% else %}<p class="muted">Nothing thrown away expired this year.</p>{% endif %}
   </section>
   <section class="card">
     <h2 class="card-title">Most often thrown away</h2>
@@ -78,7 +79,7 @@
 {% if d.unopened_soon %}
 <section class="card">
   <h2 class="card-title">Still full, but expiring</h2>
-  <p class="card-help muted">Unopened packs about to expire — use first, or give to someone who needs them.</p>
+  <p class="card-help muted">Unopened packs about to expire. Use them first, or give them to someone who needs them.</p>
   <ul class="loc-list">
     {% for pkg in d.unopened_soon %}
     <li><a href="/packages/{{ pkg.id }}"><span>{{ pkg.medicine.name }}{% if pkg.location %} <span class="muted">· {{ pkg.location.label }}</span>{% endif %}</span><span class="badge badge-{{ pkg.expiry_state(today, prefs.warn_days) }}">{{ pkg.expiry_label }}</span></a></li>
@@ -106,7 +107,7 @@
 {% endif %}
 
 <section class="card" id="ocr">
-  <h2 class="card-title"><svg class="i"><use href="#i-spark"/></svg>Scanner accuracy</h2>
+  <h2 class="card-title"><span class="card-icon"><svg class="i"><use href="#i-spark"/></svg></span>Scanner accuracy</h2>
   <p class="card-help muted">Each time you save a scanned pack, MedPi compares what it read with what you saved. A field counts as correct when you kept it unchanged.</p>
   {% if d.ocr_fields %}
   <ul class="accuracy">

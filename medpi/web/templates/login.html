@@ -9,12 +9,14 @@
 </head>
 <body class="login-page">
 {% include "_icons.html" %}
-<main class="login-card card">
-  <span class="brand-mark"><svg class="i"><use href="#i-pill"/></svg></span>
-  <h1>MedPi</h1>
-  <p class="muted">Enter your household code to open the medicine cabinet.</p>
+<main class="login-box">
+  <div class="login-head">
+    <span class="brand-mark"><svg class="i"><use href="#i-pill"/></svg></span>
+    <h1>MedPi</h1>
+    <p>Enter your household code to open the medicine cabinet.</p>
+  </div>
   {% if error %}<div class="flash flash-error" role="alert"><svg class="i"><use href="#i-alert"/></svg><span>{{ error }}</span></div>{% endif %}
-  <form method="post" action="/login" class="form">
+  <form method="post" action="/login" class="form card login-card">
     <input type="hidden" name="next" value="{{ next }}">
     <label class="field">
       <span class="label">Household code</span>
@@ -22,6 +24,7 @@
     </label>
     <button class="btn btn-primary btn-lg" type="submit"><svg class="i"><use href="#i-lock"/></svg>Open</button>
   </form>
+  <p class="login-foot"><svg class="i"><use href="#i-home"/></svg>Runs on your Raspberry Pi · home Wi-Fi only</p>
 </main>
 </body>
 </html>

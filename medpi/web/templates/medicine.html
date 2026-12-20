@@ -9,7 +9,7 @@
       <h1>{{ med.name }}</h1>
       {% if med.subtitle %}<p class="muted lead">{{ med.subtitle }}</p>{% endif %}
     </div>
-    <a class="btn btn-sm btn-ghost" href="/medicines/{{ med.id }}/edit"><svg class="i"><use href="#i-edit"/></svg>Edit</a>
+    <a class="chip" href="/medicines/{{ med.id }}/edit"><svg class="i"><use href="#i-edit"/></svg>Edit</a>
   </div>
   {% if med.storage == 'fridge' %}<p><span class="badge badge-fridge">Keep in the fridge (2–8 °C)</span></p>{% endif %}
   {% if med.tags %}
@@ -17,7 +17,7 @@
   {% endif %}
 </div>
 
-{% if low %}<div class="flash flash-info"><svg class="i"><use href="#i-alert"/></svg><span>Running low — <a href="/add?medicine_id={{ med.id }}">add a new pack</a>.</span></div>{% endif %}
+{% if low %}<div class="flash flash-info"><svg class="i"><use href="#i-alert"/></svg><span>Running low. <a href="/add?medicine_id={{ med.id }}">Add a new pack</a></span></div>{% endif %}
 
 <section class="card">
   <div class="card-title-row">
@@ -31,10 +31,10 @@
     <a class="row row-{{ st }}" href="/packages/{{ pkg.id }}">
       <span class="row-stripe" aria-hidden="true"></span>
       <span class="row-main">
-        <span class="row-title">{{ pkg.expiry_label or 'No expiry date' }}</span>
+        <span class="row-title m">{{ pkg.expiry_label or 'No expiry date' }}</span>
         <span class="row-meta">
           {% if pkg.location %}<span>{{ pkg.location.label }}</span>{% endif %}
-          {{ person_chip(pkg.person) }}
+          {% if pkg.person %}{{ person_chip(pkg.person) }}{% else %}<span>Shared</span>{% endif %}
           {% if pkg.quantity_label %}<span class="row-qty">{{ qty_bar(pkg) }}{{ pkg.quantity_label }}</span>{% endif %}
           {% if pkg.batch_number %}<span>Batch {{ pkg.batch_number }}</span>{% endif %}
         </span>
@@ -48,13 +48,14 @@
   {% endif %}
 </section>
 
-{% if med.notes or med.brand or med.low_stock_threshold is not none or med.default_pao_days %}
+{% if med.notes or med.brand or med.low_stock_threshold is not none or med.default_pao_days or med.storage %}
 <section class="card">
   <h2 class="card-title">Details</h2>
   <dl class="facts">
     {% if med.brand %}<dt>Maker</dt><dd>{{ med.brand }}</dd>{% endif %}
     {% if med.default_pao_days %}<dt>Once opened</dt><dd>Use within {{ med.default_pao_days }} days</dd>{% endif %}
     {% if med.low_stock_threshold is not none %}<dt>Low-stock alert</dt><dd>{% if med.low_stock_threshold == 0 %}Off{% else %}At {{ med.low_stock_threshold|qty }} or fewer{% endif %}</dd>{% endif %}
+    {% if med.storage == 'room' %}<dt>Storage</dt><dd>Room temperature</dd>{% elif med.storage == 'fridge' %}<dt>Storage</dt><dd>Fridge (2–8 °C)</dd>{% endif %}
     {% if med.notes %}<dt>Notes</dt><dd class="pre">{{ med.notes }}</dd>{% endif %}
   </dl>
 </section>
@@ -68,7 +69,7 @@
     <a class="row row-{{ pkg.status }}" href="/packages/{{ pkg.id }}">
       <span class="row-stripe" aria-hidden="true"></span>
       <span class="row-main">
-        <span class="row-title">{{ pkg.expiry_label or 'No expiry date' }}</span>
+        <span class="row-title m">{{ pkg.expiry_label or 'No expiry date' }}</span>
         <span class="row-meta"><span>{{ pkg.status_reason or STATE_LABELS[pkg.status] }}</span>{% if pkg.status_changed_at %}<span>{{ pkg.status_changed_at|localtime('%d %b %Y') }}</span>{% endif %}</span>
       </span>
       <span class="row-side">{{ badge(pkg.status) }}</span>
@@ -78,7 +79,7 @@
 </section>
 {% endif %}
 
-<form method="post" action="/medicines/{{ med.id }}/delete" class="danger-zone" data-confirm="Delete {{ med.name }} and all {{ med.packages|length }} of its packages, photos and history? This can't be undone.">
+<form method="post" action="/medicines/{{ med.id }}/delete" class="danger-zone" data-confirm="Delete {{ med.name }} and all {{ med.packages|length }} of its packs, photos and history? This can't be undone.">
   <button class="btn btn-sm btn-danger-ghost" type="submit"><svg class="i"><use href="#i-trash"/></svg>Delete medicine</button>
 </form>
 {% endblock %}
