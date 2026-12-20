@@ -3,22 +3,20 @@
 {% block content %}
 <div class="page-head">
   <h1>Scan a medicine</h1>
-  <p class="muted">Photograph the front of the pack and a close-up of the expiry date. Photos are read here on the Pi — nothing is sent to the internet. You confirm every date before it's saved.</p>
+  <p>Photograph the front of the pack, then a close-up of the expiry date.</p>
 </div>
 
-<section class="card scan-card" id="scanner" data-engine="{{ engine.engine }}" data-vlm="{{ '1' if engine.vlm else '' }}">
+<section class="scan-card" id="scanner" data-engine="{{ engine.engine }}" data-vlm="{{ '1' if engine.vlm else '' }}">
   <div class="capture-row">
     <label class="capture capture-primary">
       <input type="file" accept="image/*" capture="environment" data-kind="front" class="visually-hidden">
-      <svg class="i"><use href="#i-camera"/></svg>
-      <span class="capture-title">Front of pack</span>
-      <span class="capture-sub">name &amp; strength</span>
+      <span class="capture-icon"><svg class="i"><use href="#i-camera"/></svg></span>
+      <span class="capture-text"><span class="capture-title">Front of pack</span><span class="capture-sub">name &amp; strength</span></span>
     </label>
     <label class="capture">
       <input type="file" accept="image/*" capture="environment" data-kind="expiry" class="visually-hidden">
-      <svg class="i"><use href="#i-clock"/></svg>
-      <span class="capture-title">Expiry date</span>
-      <span class="capture-sub">EXP / batch / barcode</span>
+      <span class="capture-icon"><svg class="i"><use href="#i-clock"/></svg></span>
+      <span class="capture-text"><span class="capture-title">Expiry date</span><span class="capture-sub">EXP, batch, barcode</span></span>
     </label>
   </div>
   <label class="gallery-link">
@@ -26,20 +24,26 @@
     <svg class="i"><use href="#i-image"/></svg> or choose existing photos
   </label>
   <div class="shots" id="shots" aria-live="polite"></div>
-  <p class="scan-status" id="scan-status" aria-live="polite">
-    {% if engine.engine == 'none' %}
-      <svg class="i"><use href="#i-alert"/></svg> No OCR engine is installed on the server, so photos are stored but not read. Install RapidOCR or Tesseract (see README).
-    {% else %}
-      <svg class="i"><use href="#i-spark"/></svg> Reads text with {{ engine.label }}{% if engine.barcodes %} and decodes barcodes / GS1 DataMatrix codes{% endif %}.
-    {% endif %}
-  </p>
+  <div class="scan-note">
+    <span class="scan-note-icon"><svg class="i"><use href="#{{ 'i-alert' if engine.engine == 'none' else 'i-lock' }}"/></svg></span>
+    <div class="scan-note-text">
+      <strong>{% if engine.engine == 'none' %}No text reader installed{% else %}Read here on the Pi{% endif %}</strong>
+      <p class="scan-status" id="scan-status" aria-live="polite">
+        {% if engine.engine == 'none' %}
+          <span>Photos are stored but not read. Install RapidOCR or Tesseract on the server (see README).</span>
+        {% else %}
+          <span>Reads text with {{ engine.label }}{% if engine.barcodes %} and decodes barcodes and GS1 DataMatrix codes{% endif %}. Nothing goes to the internet, and you confirm every date before it’s saved.</span>
+        {% endif %}
+      </p>
+    </div>
+  </div>
   <details class="ocr-text" id="ocr-text" hidden>
     <summary>What MedPi read</summary>
     <ul id="ocr-lines"></ul>
   </details>
 </section>
 
-<form method="post" action="/add" class="card form" id="item-form" data-require-confirm>
+<form method="post" action="/add" class="form" id="item-form" data-require-confirm>
   <input type="hidden" name="source" value="scan">
   <div id="photo-inputs">
     {% for pid in photo_ids or [] %}<input type="hidden" name="photo_ids" value="{{ pid }}">{% endfor %}
@@ -55,15 +59,17 @@
 <div class="region-overlay" id="region-overlay" hidden>
   <div class="region-panel" role="dialog" aria-modal="true" aria-labelledby="region-title">
     <h2 id="region-title">Draw a box around the expiry date</h2>
-    <p class="muted small">Drag across the date (include “EXP” if you can). MedPi enlarges that area and reads it again.</p>
+    <p class="muted small">Drag across the date, and include “EXP” if you can. MedPi enlarges that area and reads it again.</p>
     <div class="region-stage" id="region-stage">
       <img id="region-img" alt="Photo to select from" draggable="false">
       <div class="region-box" id="region-box" hidden></div>
     </div>
-    <div class="button-row">
-      <button type="button" class="btn btn-primary" id="region-read" disabled>Read this area</button>
-      {% if engine.vlm %}<button type="button" class="btn" id="region-vlm" title="Sends the selected area to {{ engine.vlm_model }} on your Mac">Ask the Mac</button>{% endif %}
-      <button type="button" class="btn btn-ghost" id="region-cancel">Cancel</button>
+    <div class="region-actions">
+      <button type="button" class="btn btn-primary" id="region-read" disabled><svg class="i"><use href="#i-search"/></svg>Read this area</button>
+      <div class="button-row">
+        {% if engine.vlm %}<button type="button" class="btn" id="region-vlm" title="Sends only the selected area to {{ engine.vlm_model }} on your Mac"><svg class="i"><use href="#i-spark"/></svg>Ask the Mac</button>{% endif %}
+        <button type="button" class="btn" id="region-cancel">Cancel</button>
+      </div>
     </div>
   </div>
 </div>

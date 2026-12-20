@@ -98,12 +98,12 @@
     confirmNote.classList.toggle("is-ok", isConfirmed());
     if (isConfirmed()) {
       confirmNote.textContent = sourceInput.value === "unknown"
-        ? "Saving without an expiry date — MedPi will remind you to check it."
+        ? "Saving without an expiry date. MedPi will remind you to check it."
         : "Confirmed: " + currentExpiryLabel() + " (" + (SOURCE_TEXT[sourceInput.value] || "typed") + ").";
     } else {
       confirmNote.textContent = choices.length
-        ? "Tap the correct date above to confirm it — or type it."
-        : "Take a photo, or type the date — then confirm it.";
+        ? "Tap the right date above to confirm it, or type it."
+        : "Take a photo, or type the date, then confirm it.";
     }
   }
   function confirmExpiry(source) {
@@ -224,7 +224,7 @@
     var source = { barcode: "from barcode", known: "matches your cabinet", reference: "from product list" }[g.source] || "read from photo";
     hint.className = "ai-hint hint-" + level;
     hint.textContent = source + (level === "low" ? " · please check" : "");
-    hint.title = "Confidence " + Math.round(c * 100) + "%" + (g.raw ? " — saw “" + g.raw + "”" : "");
+    hint.title = "Confidence " + Math.round(c * 100) + "%" + (g.raw ? ", saw “" + g.raw + "”" : "");
   }
   function setAlternatives(key, labels, input) {
     var box = form.querySelector('.alts[data-alts="' + key + '"]');
@@ -266,7 +266,7 @@
         chip.setAttribute("data-tag", t);
       }
       chip.classList.add("chip-suggest");
-      chip.title = "Suggested from the ingredient — tap to add";
+      chip.title = "Suggested from the ingredient. Tap to add";
       box.insertBefore(chip, box.firstChild);
     });
     if (window.MedPi && window.MedPi.refreshChips) window.MedPi.refreshChips();
@@ -417,8 +417,8 @@
     }
     var tier = expiry.tier;
     if (tier === "confident") setStatus("Found " + expiry.label + (expiry.source === "barcode" ? " in the 2D barcode" : "") + " (" + secs + " s). Tap it to confirm.", "ok");
-    else if (tier === "choose") setStatus("Found possible expiry dates (" + secs + " s) — tap the right one.", "ok");
-    else setStatus("Not sure about the date — tap it if it's right, draw a box around the date, or type it.", "error");
+    else if (tier === "choose") setStatus("Found possible expiry dates (" + secs + " s). Tap the right one.", "ok");
+    else setStatus("Not sure about the date. Tap it if it's right, draw a box around the date, or type it.", "error");
     return "Exp " + expiry.label;
   }
   function apply(result, card) {
@@ -543,7 +543,7 @@
         if (res.scan_id) addHidden("scan_ids", res.scan_id);
         if (res.expiry) {
           offerExpiry(Object.assign({}, res.expiry, { label: res.expiry.label }), kind === "vlm" ? "vlm" : "region");
-          setStatus("Found " + res.expiry.label + (kind === "vlm" ? " (Mac model)" : " in the selected area") + " — tap it to confirm.", "ok");
+          setStatus("Found " + res.expiry.label + (kind === "vlm" ? " (Mac model)" : " in the selected area") + ". Tap it to confirm.", "ok");
         } else {
           setStatus((res.warnings || [])[0] || "No date found there.", "error");
         }

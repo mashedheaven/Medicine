@@ -6,7 +6,8 @@
 <input type="hidden" name="expiry_confirmed" id="expiry_confirmed" value="{{ v.expiry_confirmed or '' }}">
 <input type="hidden" name="mfg_date" id="mfg_date" value="{{ v.mfg_date or '' }}">
 
-<fieldset class="form-section" id="medicine-fields">
+{% macro medicine_section() %}
+<fieldset class="form-section card" id="medicine-fields">
   <legend>Medicine</legend>
   <div class="existing-note" id="existing-note" {% if not v.medicine_id %}hidden{% endif %}>
     Adding another pack of <strong id="existing-name">{{ v.name }}</strong>.
@@ -42,18 +43,20 @@
     </label>
   </div>
   <label class="field field-wide">
-    <span class="label">Tags — your own labels for finding it</span>
+    <span class="label">Tags, your own labels for finding it</span>
     <input name="tags" id="f-tags" maxlength="300" value="{{ v.tags or '' }}" placeholder="fever, pain">
     <span class="tag-suggest" id="tag-suggest">
       {% for t in tag_suggestions[:40] %}<button type="button" class="chip chip-add" data-tag="{{ t }}">+ {{ t }}</button>{% endfor %}
     </span>
   </label>
 </fieldset>
+{% endmacro %}
 
-<fieldset class="form-section">
+{% macro pack_section() %}
+<fieldset class="form-section card" id="pack-fields">
   <legend>This pack</legend>
   <div class="field field-wide expiry-field" id="expiry-field">
-    <span class="label">Expiry date<span class="ai-hint" data-hint="expiry"></span></span>
+    <span class="label">Expiry date{% if require_confirm %}: tap the right one{% endif %}<span class="ai-hint" data-hint="expiry"></span></span>
     {% if require_confirm %}
     <div class="expiry-chips" id="expiry-chips" aria-live="polite"></div>
     {% endif %}
@@ -68,7 +71,7 @@
     </div>
     {% if require_confirm %}
     <div class="confirm-row">
-      <p class="confirm-note" id="confirm-note">{% if v.expiry_confirmed %}Expiry confirmed.{% else %}Take a photo, or type the date — then confirm it.{% endif %}</p>
+      <p class="confirm-note" id="confirm-note">{% if v.expiry_confirmed %}Expiry confirmed.{% else %}Take a photo, or type the date, then confirm it.{% endif %}</p>
       <button type="button" class="link-btn" id="no-date">No date on the pack</button>
     </div>
     {% else %}
@@ -95,7 +98,7 @@
     <label class="field">
       <span class="label">Where is it kept?</span>
       <select name="location_id" id="f-location_id">
-        <option value="">— No location —</option>
+        <option value="">No location</option>
         {% for loc in locations %}<option value="{{ loc.id }}" {% if v.location_id is not none and v.location_id|string == loc.id|string %}selected{% endif %}>{{ loc.label }}</option>{% endfor %}
       </select>
     </label>
@@ -119,7 +122,7 @@
         </select>
       </label>
       <label class="field">
-        <span class="label">Use within … days of opening</span>
+        <span class="label">Once opened, use within (days)</span>
         <input name="pao_days" id="f-pao_days" inputmode="numeric" value="{{ v.pao_days or '' }}" placeholder="e.g. 28 for eye drops">
         <span class="help">From the leaflet or the open-jar symbol (6M = 180). Leave empty if none.</span>
       </label>
@@ -135,12 +138,16 @@
       </label>
       <label class="field">
         <span class="label">Price{% if prefs.currency %} ({{ prefs.currency }}){% endif %}</span>
-        <input name="price" id="f-price" inputmode="decimal" value="{{ v.price if v.price is not none else '' }}" placeholder="for waste stats">
+        <input name="price" id="f-price" inputmode="decimal" value="{{ v.price if v.price is not none else '' }}" placeholder="for stats">
       </label>
     </div>
     <label class="field field-wide">
       <span class="label">Notes</span>
-      <textarea name="notes" id="f-notes" rows="2" maxlength="2000" placeholder="Dosage advice from the doctor, allergies…">{{ v.notes or '' }}</textarea>
+      <textarea name="notes" id="f-notes" rows="2" maxlength="2000" placeholder="Anything from the doctor or the leaflet">{{ v.notes or '' }}</textarea>
     </label>
   </details>
 </fieldset>
+{% endmacro %}
+
+{# On the scan page the date comes first: it is the one thing that needs a tap. #}
+{% if require_confirm %}{{ pack_section() }}{{ medicine_section() }}{% else %}{{ medicine_section() }}{{ pack_section() }}{% endif %}

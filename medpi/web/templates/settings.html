@@ -4,13 +4,12 @@
 <div class="page-head"><h1>Settings</h1></div>
 
 <nav class="toc" aria-label="Sections">
-  <a href="#device">This device</a><a href="#household">Household</a><a href="#locations">Locations</a>
-  <a href="#people">People</a><a href="#calendar">Calendar</a><a href="#notifications">Alerts</a><a href="#scanner">Scanner</a><a href="#data">Data</a>
+  {% for anchor, label in [('device', 'This device'), ('household', 'Household'), ('locations', 'Locations'), ('people', 'People'), ('calendar', 'Calendar'), ('notifications', 'Alerts'), ('scanner', 'Scanner'), ('data', 'Data')] %}<a class="chip" href="#{{ anchor }}">{{ label }}</a>{% endfor %}
 </nav>
 
 <section class="card" id="device">
-  <h2 class="card-title"><svg class="i"><use href="#i-user"/></svg>Who uses this device?</h2>
-  <p class="muted">Changes made from this phone are logged under this name in the activity history.</p>
+  <h2 class="card-title"><span class="card-icon"><svg class="i"><use href="#i-user"/></svg></span>Who uses this device?</h2>
+  <p class="card-help">Changes made from this phone are logged under this name in the activity history.</p>
   <form method="post" action="/settings/device" class="inline-form">
     <select name="person_id" aria-label="Person">
       <option value="">Shared device</option>
@@ -21,7 +20,7 @@
 </section>
 
 <section class="card" id="household">
-  <h2 class="card-title"><svg class="i"><use href="#i-home"/></svg>Household</h2>
+  <h2 class="card-title"><span class="card-icon"><svg class="i"><use href="#i-home"/></svg></span>Household</h2>
   <form method="post" action="/settings/prefs" class="form">
     <div class="field-row">
       <label class="field"><span class="label">Household name</span><input name="household_name" maxlength="60" value="{{ prefs.household_name }}"></label>
@@ -40,8 +39,8 @@
     <label class="field">
       <span class="label">Dates like 03/04/2027 mean</span>
       <select name="date_order">
-        <option value="DMY" {% if prefs.date_order == 'DMY' %}selected{% endif %}>3 April 2027 (day first — most of the world)</option>
-        <option value="MDY" {% if prefs.date_order == 'MDY' %}selected{% endif %}>March 4, 2027 (month first — US)</option>
+        <option value="DMY" {% if prefs.date_order == 'DMY' %}selected{% endif %}>3 April 2027 (day first, most of the world)</option>
+        <option value="MDY" {% if prefs.date_order == 'MDY' %}selected{% endif %}>March 4, 2027 (month first, US)</option>
       </select>
       <span class="help">Only used when the scanner can't tell day from month.</span>
     </label>
@@ -53,8 +52,8 @@
 </section>
 
 <section class="card" id="locations">
-  <h2 class="card-title"><svg class="i"><use href="#i-pin"/></svg>Locations</h2>
-  <p class="muted">Cabinets, kits and bags where medicines live.</p>
+  <h2 class="card-title"><span class="card-icon"><svg class="i"><use href="#i-pin"/></svg></span>Locations</h2>
+  <p class="card-help">Cabinets, kits and bags where medicines live.</p>
   <ul class="manage-list">
     {% for loc, n in locations %}
     <li>
@@ -71,7 +70,7 @@
           {% for other, _ in locations if other.id != loc.id %}<option value="{{ other.id }}">packs → {{ other.label }}</option>{% endfor %}
         </select>
         {% endif %}
-        <button class="btn btn-sm btn-danger-ghost" type="submit" aria-label="Remove {{ loc.name }}"><svg class="i"><use href="#i-trash"/></svg></button>
+        <button class="btn btn-sm btn-icon btn-danger-ghost" type="submit" aria-label="Remove {{ loc.name }}"><svg class="i"><use href="#i-trash"/></svg></button>
       </form>
     </li>
     {% endfor %}
@@ -90,8 +89,8 @@
 </section>
 
 <section class="card" id="people">
-  <h2 class="card-title"><svg class="i"><use href="#i-user"/></svg>People &amp; pets</h2>
-  <p class="muted">Assign medicines to a family member — or leave them shared.</p>
+  <h2 class="card-title"><span class="card-icon"><svg class="i"><use href="#i-user"/></svg></span>People and pets</h2>
+  <p class="card-help">Assign medicines to someone, or leave them shared.</p>
   <ul class="manage-list">
     {% for person, n in people %}
     <li>
@@ -105,7 +104,7 @@
         <button class="btn btn-sm" type="submit">Save</button>
       </form>
       <form method="post" action="/settings/people/{{ person.id }}/delete" class="manage-delete" data-confirm="Remove {{ person.name }}? Their medicines become shared.">
-        <button class="btn btn-sm btn-danger-ghost" type="submit" aria-label="Remove {{ person.name }}"><svg class="i"><use href="#i-trash"/></svg></button>
+        <button class="btn btn-sm btn-icon btn-danger-ghost" type="submit" aria-label="Remove {{ person.name }}"><svg class="i"><use href="#i-trash"/></svg></button>
       </form>
     </li>
     {% else %}
@@ -121,22 +120,22 @@
 </section>
 
 <section class="card" id="calendar">
-  <h2 class="card-title"><svg class="i"><use href="#i-clock"/></svg>Expiry calendar</h2>
-  <p class="muted">Subscribe once on each phone and expiry reminders appear in the phone's own calendar — no app needed. Each pack gets an event {{ prefs.warn_days }} days before it expires and one on the day.</p>
+  <h2 class="card-title"><span class="card-icon"><svg class="i"><use href="#i-clock"/></svg></span>Expiry calendar</h2>
+  <p class="card-help">Subscribe once on each phone and reminders appear in its own calendar, with no app needed: {{ prefs.warn_days }} days before each pack expires, and on the day.</p>
   <div class="calendar-row">
     <div class="qr-box"><img src="/calendar-qr" alt="QR code for the calendar subscription" width="160" height="160"></div>
     <div class="grow">
-      <p><a class="btn btn-sm btn-primary" href="{{ calendar_url.replace('http://', 'webcal://', 1).replace('https://', 'webcal://', 1) }}">Subscribe on this device</a></p>
+      <p><a class="btn btn-primary" href="{{ calendar_url.replace('http://', 'webcal://', 1).replace('https://', 'webcal://', 1) }}">Subscribe on this phone</a></p>
       <p class="small muted">Or scan the code with a phone camera, or add this address as a calendar subscription:</p>
       <div class="url-box">{{ calendar_url }}</div>
-      <p class="small muted">The link is secret — anyone with it can see your medicine list. iPhone: Settings → Calendar → Accounts → Add Subscribed Calendar. Google Calendar: Other calendars → From URL.</p>
+      <p class="small muted">The link is secret: anyone with it can see your medicine list. iPhone: Settings → Calendar → Accounts → Add Subscribed Calendar. Google Calendar: Other calendars → From URL.</p>
       <form method="post" action="/settings/calendar-reset" data-confirm="Create a new link? Every phone will need to subscribe again."><button class="btn btn-sm btn-ghost" type="submit">Make a new link</button></form>
     </div>
   </div>
 </section>
 
 <section class="card" id="notifications">
-  <h2 class="card-title"><svg class="i"><use href="#i-bell"/></svg>Alerts &amp; notifications</h2>
+  <h2 class="card-title"><span class="card-icon"><svg class="i"><use href="#i-bell"/></svg></span>Alerts and notifications</h2>
   <form method="post" action="/settings/prefs" class="form">
     <input type="hidden" name="household_name" value="{{ prefs.household_name }}">
     <div class="field-row field-row-3">
@@ -159,7 +158,7 @@
   <div class="channels">
     <h3>Channels</h3>
     {% if channels %}
-    <p>{% for c in channels %}<span class="chip chip-on"><svg class="i"><use href="#i-check"/></svg>{{ c }}</span>{% endfor %}</p>
+    <p>{% for c in channels %}<span class="chip"><svg class="i"><use href="#i-check"/></svg>{{ c }}</span> {% endfor %}</p>
     {% else %}
     <p class="muted">No channels configured. The dashboard always shows alerts; to also get pushes, set one of these in <code>medpi.env</code> on the Pi and restart:</p>
     {% endif %}
@@ -180,19 +179,19 @@
 </section>
 
 <section class="card" id="scanner">
-  <h2 class="card-title"><svg class="i"><use href="#i-spark"/></svg>Scanner</h2>
+  <h2 class="card-title"><span class="card-icon"><svg class="i"><use href="#i-spark"/></svg></span>Scanner</h2>
   <dl class="facts">
     <dt>OCR engine</dt><dd>{{ engine.label }}</dd>
     <dt>Installed</dt><dd>RapidOCR {{ '✓' if engine.available.rapidocr else '✗' }} · Tesseract {{ '✓' if engine.available.tesseract else '✗' }} · Barcodes {{ '✓' if engine.barcodes else '✗' }}</dd>
-    <dt>Mac model</dt><dd>{% if engine.vlm %}{{ engine.vlm_model }} — offered as “Ask the Mac” on hard photos{% else %}Off <span class="muted small">(set <code>MEDPI_VLM_URL</code> to an Ollama server on your Mac)</span>{% endif %}</dd>
+    <dt>Mac model</dt><dd>{% if engine.vlm %}{{ engine.vlm_model }}, offered as “Ask the Mac” on hard photos{% else %}Off <span class="muted small">(set <code>MEDPI_VLM_URL</code> to an Ollama server on your Mac)</span>{% endif %}</dd>
     <dt>Privacy</dt><dd>{% if engine.redact %}Patient names and NRIC numbers on dispensing labels are blurred in saved photos{% else %}Blurring of personal details is off{% endif %}</dd>
-    <dt>Product list</dt><dd>{% if reference_counts %}{% for source, n in reference_counts %}{{ source or 'imported' }}: {{ '{:,}'.format(n) }} products{{ ', ' if not loop.last }}{% endfor %}{% else %}None <span class="muted small">— import one with <code>medpi import-products listing.csv --source HSA</code> to improve name matching</span>{% endif %}</dd>
+    <dt>Product list</dt><dd>{% if reference_counts %}{% for source, n in reference_counts %}{{ source or 'imported' }}: {{ '{:,}'.format(n) }} products{{ ', ' if not loop.last }}{% endfor %}{% else %}None. <span class="muted small">Import one with <code>medpi import-products listing.csv --source HSA</code> to improve name matching</span>{% endif %}</dd>
   </dl>
   <p class="small muted">Every saved scan records what was predicted vs. what you saved. See accuracy on the <a href="/insights#ocr">Insights</a> page, or export the data to improve the model.</p>
 </section>
 
 <section class="card" id="data">
-  <h2 class="card-title"><svg class="i"><use href="#i-download"/></svg>Your data</h2>
+  <h2 class="card-title"><span class="card-icon"><svg class="i"><use href="#i-download"/></svg></span>Your data</h2>
   <div class="button-row">
     <a class="btn btn-sm" href="/api/v1/export/inventory.csv"><svg class="i"><use href="#i-download"/></svg>Inventory (CSV)</a>
     <a class="btn btn-sm" href="/report"><svg class="i"><use href="#i-printer"/></svg>Printable list (PDF)</a>
@@ -209,9 +208,9 @@
   <p class="small muted">A database backup runs every night at {{ settings.backup_time }} (keeping {{ settings.backup_keep }}). Restore with <code>medpi restore &lt;file.zip&gt;</code>.</p>
 </section>
 
-<section class="card">
-  <h2 class="card-title"><svg class="i"><use href="#i-lock"/></svg>Privacy</h2>
-  <p class="muted">MedPi runs entirely on this Raspberry Pi. Photos, OCR and your inventory never leave your home network unless you turn on Telegram or email notifications.</p>
-  {% if auth_enabled %}<form method="post" action="/logout"><button class="btn btn-sm btn-ghost" type="submit">Sign out of this device</button></form>{% else %}<p class="small muted">Anyone on your Wi-Fi can open MedPi. Set <code>MEDPI_ACCESS_CODE</code> to require a household code.</p>{% endif %}
+<section class="card" id="privacy">
+  <h2 class="card-title"><span class="card-icon"><svg class="i"><use href="#i-lock"/></svg></span>Privacy</h2>
+  <p class="card-help">MedPi runs entirely on this Raspberry Pi. Photos, OCR and your inventory never leave your home network unless you turn on Telegram or email notifications.</p>
+  {% if auth_enabled %}<form method="post" action="/logout"><button class="btn" type="submit">Sign out of this device</button></form>{% else %}<p class="small muted">Anyone on your Wi-Fi can open MedPi. Set <code>MEDPI_ACCESS_CODE</code> to require a household code.</p>{% endif %}
 </section>
 {% endblock %}

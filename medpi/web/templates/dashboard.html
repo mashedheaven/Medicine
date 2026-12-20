@@ -2,41 +2,52 @@
 {% from "_macros.html" import badge, person_chip %}
 {% block title %}Home{% endblock %}
 {% block content %}
+{% if summary.active_packages == 0 %}
+<section class="hero">
+  <div class="hero-text"><h1>Medicine cabinet</h1></div>
+</section>
+<section class="card empty">
+  <div class="empty-art" aria-hidden="true">
+    <span class="ea-halo"></span>
+    <span class="ea-shelf"></span>
+    <span class="ea-box"><svg class="i"><use href="#i-box"/></svg></span>
+    <span class="ea-cam"><svg class="i"><use href="#i-camera"/></svg></span>
+  </div>
+  <h2>Your cabinet is empty</h2>
+  <p>Snap a photo of a medicine box or strip. MedPi reads the name and expiry date for you.</p>
+  <a class="btn btn-primary btn-lg" href="/scan"><svg class="i"><use href="#i-camera"/></svg>Scan your first medicine</a>
+  <a class="btn" href="/add"><svg class="i"><use href="#i-plus"/></svg>Add manually</a>
+</section>
+{% else %}
 <section class="hero">
   <div class="hero-text">
     <h1>Medicine cabinet</h1>
-    <p class="muted">{{ summary.active_packages }} pack{{ '' if summary.active_packages == 1 else 's' }} of {{ summary.medicines }} medicine{{ '' if summary.medicines == 1 else 's' }}{% if summary.next_expiry %} · next expiry {{ summary.next_expiry.medicine }} {{ summary.next_expiry.days_left|humanize_days }}{% endif %}</p>
+    <p>{{ summary.active_packages }} pack{{ '' if summary.active_packages == 1 else 's' }} of {{ summary.medicines }} medicine{{ '' if summary.medicines == 1 else 's' }}{% if summary.next_expiry %} · next expiry <strong>{{ summary.next_expiry.medicine }}</strong> {{ summary.next_expiry.days_left|humanize_days }}{% endif %}</p>
   </div>
   <div class="hero-actions">
     <a class="btn btn-primary btn-lg" href="/scan"><svg class="i"><use href="#i-camera"/></svg>Scan a medicine</a>
-    <a class="btn btn-lg" href="/add"><svg class="i"><use href="#i-plus"/></svg>Add manually</a>
+    <a class="btn" href="/add"><svg class="i"><use href="#i-plus"/></svg>Add manually</a>
   </div>
 </section>
 
 <section class="tiles" aria-label="Summary">
-  <a class="tile tile-expired" href="/inventory?state=expired">
-    <span class="tile-n">{{ summary.expired }}</span><span class="tile-l">Expired</span>
+  {% for cls, state, n, label in [
+    ('expired', 'expired', summary.expired, 'Expired'),
+    ('expiring', 'expiring', summary.expiring, 'Expire within %d days' % prefs.warn_days),
+    ('low', 'low', summary.low_stock, 'Running low'),
+    ('ok', 'ok', summary.ok, 'Good'),
+  ] %}
+  <a class="tile tile-{{ cls }}" href="/inventory?state={{ state }}">
+    <span class="tile-top"><span class="tile-n">{{ n }}</span><span class="tile-dot" aria-hidden="true"></span></span>
+    <span class="tile-l">{{ label }}</span>
   </a>
-  <a class="tile tile-expiring" href="/inventory?state=expiring">
-    <span class="tile-n">{{ summary.expiring }}</span><span class="tile-l">Expire within {{ prefs.warn_days }} days</span>
-  </a>
-  <a class="tile tile-low" href="/inventory?state=low">
-    <span class="tile-n">{{ summary.low_stock }}</span><span class="tile-l">Running low</span>
-  </a>
-  <a class="tile tile-ok" href="/inventory?state=ok">
-    <span class="tile-n">{{ summary.ok }}</span><span class="tile-l">Good</span>
-  </a>
+  {% endfor %}
 </section>
 
+<div class="dash-cols">
+<div class="dash-main">
 {% set has_alerts = alerts_by_kind.expired or alerts_by_kind.expiring or alerts_by_kind.low_stock %}
-{% if summary.active_packages == 0 %}
-<section class="card empty">
-  <svg class="i i-xl"><use href="#i-box"/></svg>
-  <h2>Your cabinet is empty</h2>
-  <p class="muted">Snap a photo of a medicine box or strip — MedPi reads the name and expiry date for you.</p>
-  <a class="btn btn-primary" href="/scan"><svg class="i"><use href="#i-camera"/></svg>Scan your first medicine</a>
-</section>
-{% elif not has_alerts %}
+{% if not has_alerts %}
 <section class="card all-good">
   <svg class="i"><use href="#i-check"/></svg>
   <div><strong>Nothing needs attention.</strong> <span class="muted">Everything is in date and stocked.</span></div>
@@ -44,7 +55,7 @@
 {% endif %}
 
 {% set sections = [
-  ('expired', 'Expired — time to discard', 'Expired medicines can lose strength or become unsafe. Take them to a pharmacy take-back point if you can.'),
+  ('expired', 'Expired, time to discard', 'Expired medicines can lose strength or become unsafe. Take them to a pharmacy take-back point if you can.'),
   ('expiring', 'Expiring soon', 'Use these first, or plan a replacement.'),
   ('low_stock', 'Running low', 'Consider restocking.'),
 ] %}
@@ -60,11 +71,11 @@
       {% if a.package %}
       {% set pkg = a.package %}
       <a class="alert-link" href="/packages/{{ pkg.id }}">
-        <span class="alert-name">{{ pkg.medicine.name }}{% if pkg.medicine.strength %} <span class="muted">{{ pkg.medicine.strength }}</span>{% endif %}</span>
+        <span class="alert-head"><span class="alert-name">{{ pkg.medicine.name }}{% if pkg.medicine.strength %} <span class="muted">{{ pkg.medicine.strength }}</span>{% endif %}</span><svg class="i"><use href="#i-chevron"/></svg></span>
+        <span class="alert-when">{{ pkg.expiry_phrase(today) }} · {{ pkg.effective_label }}{% if pkg.pao_governs %} (opened){% endif %}</span>
         <span class="alert-meta">
-          <span class="alert-when">{{ pkg.expiry_phrase(today) }} · {{ pkg.effective_label }}</span>
           {% if pkg.location %}<span>{{ pkg.location.label }}</span>{% endif %}
-          {{ person_chip(pkg.person) }}
+          {% if pkg.person %}{{ person_chip(pkg.person) }}{% else %}<span>Shared</span>{% endif %}
         </span>
       </a>
       <div class="alert-actions">
@@ -73,7 +84,7 @@
           <input type="hidden" name="status" value="discarded">
           <input type="hidden" name="reason" value="Expired">
           <input type="hidden" name="next" value="/">
-          <button class="btn btn-sm btn-danger" type="submit"><svg class="i"><use href="#i-trash"/></svg>Threw it away</button>
+          <button class="btn btn-sm btn-danger-soft" type="submit"><svg class="i"><use href="#i-trash"/></svg>Threw it away</button>
         </form>
         <form method="post" action="/packages/{{ pkg.id }}/status">
           <input type="hidden" name="status" value="discarded">
@@ -89,8 +100,8 @@
       </div>
       {% elif a.medicine %}
       <a class="alert-link" href="/medicines/{{ a.medicine.id }}">
-        <span class="alert-name">{{ a.medicine.name }}{% if a.medicine.strength %} <span class="muted">{{ a.medicine.strength }}</span>{% endif %}</span>
-        <span class="alert-meta"><span>{{ a.message }}</span></span>
+        <span class="alert-head"><span class="alert-name">{{ a.medicine.name }}{% if a.medicine.strength %} <span class="muted">{{ a.medicine.strength }}</span>{% endif %}</span><svg class="i"><use href="#i-chevron"/></svg></span>
+        <span class="alert-when">{{ a.message }}</span>
       </a>
       <div class="alert-actions">
         <a class="btn btn-sm" href="/add?medicine_id={{ a.medicine.id }}"><svg class="i"><use href="#i-plus"/></svg>Restock</a>
@@ -110,23 +121,24 @@
 {% if dismissed or missing_expiry %}
 <section class="notes">
   {% if missing_expiry %}
-  <a class="note-link" href="/inventory?state=unknown"><svg class="i"><use href="#i-clock"/></svg>{{ missing_expiry }} pack{{ '' if missing_expiry == 1 else 's' }} without an expiry date — add {{ 'it' if missing_expiry == 1 else 'them' }}</a>
+  <a class="note-link" href="/inventory?state=unknown"><svg class="i"><use href="#i-clock"/></svg><span class="grow">{{ missing_expiry }} pack{{ '' if missing_expiry == 1 else 's' }} without an expiry date. Add {{ 'it' if missing_expiry == 1 else 'them' }}</span><svg class="i"><use href="#i-chevron"/></svg></a>
   {% endif %}
   {% if dismissed %}
   <form method="post" action="/alerts/restore-dismissed" class="note-link">
-    <svg class="i"><use href="#i-undo"/></svg>{{ dismissed }} dismissed alert{{ '' if dismissed == 1 else 's' }} hidden
+    <svg class="i"><use href="#i-undo"/></svg><span>{{ dismissed }} dismissed alert{{ '' if dismissed == 1 else 's' }} hidden</span>
     <button class="link-btn" type="submit">Show again</button>
   </form>
   {% endif %}
 </section>
 {% endif %}
 
-<div class="grid-2">
+</div>
+<aside class="dash-side">
   <section class="card">
     <h2 class="card-title">Where things are</h2>
     <ul class="loc-list">
       {% for loc, n in locations %}
-      <li><a href="/inventory?location={{ loc.id }}"><span>{{ loc.label }}</span><span class="count">{{ n }}</span></a></li>
+      <li><a href="/inventory?location={{ loc.id }}"><span><svg class="i"><use href="#i-pin"/></svg>{{ loc.label }}</span><span class="count">{{ n }}</span></a></li>
       {% else %}
       <li class="muted">No locations yet. <a href="/settings#locations">Add one</a>.</li>
       {% endfor %}
@@ -140,8 +152,8 @@
       <li class="t-{{ e.kind }}">
         <span class="t-dot" aria-hidden="true"></span>
         <div>
-          {% if e.package_id %}<a href="/packages/{{ e.package_id }}">{{ e.medicine.name if e.medicine else 'Package' }}</a>{% elif e.medicine %}<a href="/medicines/{{ e.medicine.id }}">{{ e.medicine.name }}</a>{% endif %}
-          <span class="muted">— {{ e.detail }}</span>
+          <span>{% if e.package_id %}<a href="/packages/{{ e.package_id }}">{{ e.medicine.name if e.medicine else 'Package' }}</a>{% elif e.medicine %}<a href="/medicines/{{ e.medicine.id }}">{{ e.medicine.name }}</a>{% endif %}
+          <span class="muted">{{ e.detail }}</span></span>
           <div class="small muted">{{ e.created_at|ago }}{% if e.actor %} · {{ e.actor }}{% endif %}</div>
         </div>
       </li>
@@ -151,5 +163,7 @@
     <p class="muted">Nothing yet.</p>
     {% endif %}
   </section>
+</aside>
 </div>
+{% endif %}
 {% endblock %}
